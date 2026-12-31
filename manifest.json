@@ -1,0 +1,19 @@
+{
+  "name": "Sift — Simple, Smart Tasks",
+  "short_name": "Sift",
+  "description": "A calm, smart, offline-first task manager with natural-language capture, smart prioritization, and focus mode.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f6f3",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

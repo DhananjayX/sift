@@ -2117,9 +2117,9 @@
         if (installBtn) installBtn.hidden = true;
       });
 
-      // Register offline service worker (safe on HTTPS / localhost)
+      // Register offline service worker scoped strictly to this app directory
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       }
 
       render();

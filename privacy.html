@@ -96,11 +96,15 @@
   <p>Open an issue on <a href="https://github.com/DhananjayX/sift/issues">GitHub</a>. Issues are public, so please don't include personal details. If this page changes, the date at the top changes too.</p>
 
   <script>
-    document.getElementById('erase').addEventListener('click', () => {
+    document.getElementById('erase').addEventListener('click', async () => {
       try {
         localStorage.removeItem('sift_tasks_v1');
         localStorage.removeItem('sift_prefs_v1');
-        document.getElementById('erased').textContent = 'All saved tasks and preferences have been deleted from this device.';
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter((k) => k.startsWith('sift-pwa-')).map((k) => caches.delete(k)));
+        }
+        document.getElementById('erased').textContent = 'All saved Sift data and offline cache have been deleted from this device. Other apps were not touched.';
       } catch {
         document.getElementById('erased').textContent = 'Could not clear browser storage.';
       }

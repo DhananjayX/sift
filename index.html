@@ -565,7 +565,24 @@
     .task-row:last-child { border-bottom: 0; }
     .task-row:hover { background: var(--hover); }
     .task-row.selected { background: var(--primary-soft); }
-    .task-row.removing { animation: rowOut 0.2s ease forwards; }
+    .task-row { position: relative; touch-action: pan-y; }
+    .task-row.leaving { pointer-events: none; overflow: visible; }
+    .task-row.swiping { user-select: none; -webkit-user-select: none; }
+    /* Label that trails the row while it slides: right = done, left = active again */
+    .task-row::before, .task-row::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      display: none;
+      align-items: center;
+      padding: 0 18px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .task-row::before { content: '✓ Done'; right: 100%; justify-content: flex-end; background: var(--success-soft); color: var(--success); }
+    .task-row::after { content: '↩ Active'; left: 100%; background: var(--primary-soft); color: var(--primary); }
+    .task-row.to-done::before, .task-row.to-active::after { display: flex; }
 
     .check-hit {
       width: 24px;
@@ -650,6 +667,8 @@
       .task-row:focus-within .row-actions,
       .task-row.selected .row-actions { opacity: 1; }
     }
+    .row-actions.always { display: flex; opacity: 1; }
+    .row-actions.always .row-act { width: 36px; height: 36px; margin: -6px 0; }
     .row-act {
       width: 30px;
       height: 30px;
@@ -720,6 +739,15 @@
       letter-spacing: 0.06em;
       color: var(--muted);
     }
+    .sheet-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      padding: 12px 18px;
+      background: var(--card);
+      border-top: 1px solid var(--divider);
+    }
+    .sheet-foot .btn-primary { width: 100%; justify-content: center; padding: 11px; font-size: 14px; }
     .sheet-body { padding: 18px; display: flex; flex-direction: column; gap: 18px; }
     .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 7px; }
     .d-title {
@@ -825,27 +853,11 @@
       text-align: center;
       padding-bottom: 40px;
     }
-    .ring-box {
-      position: relative;
-      width: 204px;
-      height: 204px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-    }
-    .ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .focus-clock { font-size: 40px; font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
-    .focus-state { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .focus-clock { font-size: 56px; font-weight: 650; letter-spacing: -0.03em; line-height: 1; margin-top: 20px; }
+    .focus-clock.paused { color: var(--muted); }
+    .focus-bar { width: 100%; max-width: 240px; height: 4px; margin: 18px 0 14px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .focus-bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.45s linear; }
     .focus-title { margin: 0 0 8px; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
-    .focus-notes { margin: 0 0 16px; font-size: 13px; color: var(--muted); max-width: 360px; }
     .focus-subs {
       width: 100%;
       max-width: 360px;
@@ -862,7 +874,7 @@
     }
     .focus-btns { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .focus-btns .btn-primary { padding: 11px 24px; font-size: 14px; min-width: 112px; justify-content: center; border-radius: 11px; }
-    .focus-btns .chip { padding: 10px 15px; font-size: 13px; border-radius: 11px; }
+    .focus-btns .btn-ghost { padding: 11px 18px; font-size: 14px; border-radius: 11px; }
 
     /* Shortcuts modal */
     .sc-sheet {
@@ -902,7 +914,6 @@
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
-    @keyframes rowOut { to { opacity: 0; transform: translateX(10px); } }
 
     /* DhananjayX shared dark footer (matches easy-weather) */
     footer.dx-footer {
@@ -1202,6 +1213,10 @@
       <div class="sheet-head">
         <span id="detail-title-label" class="sheet-label">Task details</span>
         <div style="display:flex;align-items:center;gap:4px">
+          <button id="detail-undo-btn" type="button" class="btn-ghost hidden" style="color:var(--primary);display:inline-flex;align-items:center;gap:5px" title="Move back to active">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            Undo
+          </button>
           <button id="detail-focus-btn" type="button" class="btn-ghost" style="color:var(--primary);display:inline-flex;align-items:center;gap:5px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             Focus
@@ -1215,6 +1230,7 @@
         </div>
       </div>
       <div id="detail-body" class="sheet-body"></div>
+      <div class="sheet-foot"><button id="detail-save-btn" type="button" class="btn-primary">Save</button></div>
     </div>
   </div>
 
@@ -1223,7 +1239,7 @@
     <div class="focus-head">
       <div style="display:flex;align-items:center;gap:8px">
         <span style="width:8px;height:8px;border-radius:999px;background:var(--primary)"></span>
-        <span>Focus mode</span>
+        <span>Focus</span>
       </div>
       <button id="focus-close" type="button" class="btn-ghost">Exit <kbd style="margin-left:4px">Esc</kbd></button>
     </div>
@@ -1499,6 +1515,8 @@
         return { score, reason: reasons.slice(0, 2).join(' · ') };
       }
 
+      const CHECK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
       // ---------- State ----------
       const makeId = () => 't_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
       const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -1538,7 +1556,7 @@
         selectedId: null,
         detailId: null,
         focusId: null,
-        focusTimer: { running: false, totalSec: 1500, remainingSec: 1500, intervalId: null },
+        focusTimer: { running: false, totalSec: 1500, remainingSec: 1500, endAt: 0, intervalId: null },
         ignoredTokens: {},
         undoStack: [],
         dismissedSkipIds: []
@@ -1623,21 +1641,103 @@
         } else if (created.length > 1) showToast(`Added ${created.length} tasks`);
         render();
       }
-      function toggleDone(id) {
+      // The next copy of a repeating task. Also used to tell whether an existing copy is still untouched.
+      function nextOccurrence(t) {
+        const copy = JSON.parse(JSON.stringify(t));
+        delete copy.nextId;
+        return { ...copy, id: makeId(), due: nextRecurrenceDate(t.due, t.repeat), done: false, doneAt: null, createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) };
+      }
+      const occurrenceKey = t => JSON.stringify([t.title, t.notes, t.due, t.time, t.priority, t.duration, t.repeat, t.tags, t.done, (t.subtasks || []).map(s => [s.text, s.done])]);
+
+      function toggleDone(id, doRender = true) {
         const t = tasks.find(x => x.id === id); if (!t) return;
         pushUndo(t.done ? `reopened "${t.title}"` : `completed "${t.title}"`, tasks);
         if (!t.done) {
-          t.done = true; t.doneAt = Date.now();
           let msg = `Completed "${t.title}"`;
           if (t.repeat) {
-            const nextDue = nextRecurrenceDate(t.due, t.repeat);
-            tasks.unshift({ ...JSON.parse(JSON.stringify(t)), id: makeId(), due: nextDue, done: false, doneAt: null, createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) });
-            msg = `Done! Next scheduled ${formatDueLabel(nextDue, t.time)}`;
+            const next = nextOccurrence(t);
+            tasks.unshift(next); t.nextId = next.id;
+            msg = `Done! Next scheduled ${formatDueLabel(next.due, t.time)}`;
           }
+          t.done = true; t.doneAt = Date.now();
           saveTasks(); showToast(msg, true);
-        } else { t.done = false; t.doneAt = null; saveTasks(); showToast(`Reopened "${t.title}"`, true); }
-        render();
+        } else {
+          // Reopening a repeating task takes back the copy it created, unless that copy was edited or completed.
+          const next = t.nextId && tasks.find(x => x.id === t.nextId);
+          if (next && t.repeat && occurrenceKey(next) === occurrenceKey(nextOccurrence(t))) tasks = tasks.filter(x => x !== next);
+          delete t.nextId;
+          t.done = false; t.doneAt = null; saveTasks(); showToast(`Moved "${t.title}" back to active`, true);
+        }
+        if (doRender) render(); else { renderHeader(); renderTabs(); }
       }
+
+      // Saves the change straight away, then slides the row out before the list is redrawn.
+      let slideTimer = null;
+      function redrawAfterSlide(ms) {
+        clearTimeout(slideTimer);
+        slideTimer = setTimeout(() => { if (swipe?.active) redrawAfterSlide(150); else render(); }, ms);
+      }
+      function toggleWithSlide(id, fromX = 0) {
+        const t = tasks.find(x => x.id === id); if (!t) return;
+        const li = [...document.querySelectorAll('[data-task-id]')].find(x => x.getAttribute('data-task-id') === id);
+        if (!li) return toggleDone(id);
+        if (li.classList.contains('leaving')) return;
+        const finishing = !t.done, dir = finishing ? 1 : -1;
+        toggleDone(id, false);
+        li.classList.add('leaving', finishing ? 'to-done' : 'to-active');
+        if (finishing) {
+          const c = li.querySelector('.check-circle');
+          c.classList.add('done'); c.innerHTML = CHECK_SVG;
+          li.querySelector('.task-title').classList.add('done');
+        }
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return redrawAfterSlide(250);
+        const hold = fromX ? 0 : 200, slide = 280, fold = 160, h = li.offsetHeight;
+        li.animate([{ transform: `translateX(${fromX}px)` }, { transform: `translateX(${dir * 100}%)` }], { duration: slide, delay: hold, easing: 'ease-in', fill: 'both' });
+        li.animate([{ height: `${h}px` }, { height: '0px', paddingTop: 0, paddingBottom: 0, borderWidth: 0 }], { duration: fold, delay: hold + slide, easing: 'ease-out', fill: 'forwards' });
+        setTimeout(() => { li.style.boxSizing = 'border-box'; li.style.overflow = 'hidden'; }, hold + slide);
+        redrawAfterSlide(hold + slide + fold);
+      }
+
+      // Finger swipe on a row: right completes an active task, left reopens a done one.
+      let swipe = null, swipedAt = 0;
+      const SWIPE_MIN = 80;
+      function setupSwipe(wrap) {
+        wrap.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'mouse' || !e.isPrimary) return;
+          const li = e.target.closest('[data-task-id]'); if (!li || li.classList.contains('leaving')) return;
+          const t = tasks.find(x => x.id === li.getAttribute('data-task-id')); if (!t) return;
+          swipe = { li, id: t.id, dir: t.done ? -1 : 1, x: e.clientX, y: e.clientY, pointer: e.pointerId, dx: 0, active: false };
+        });
+        wrap.addEventListener('pointermove', e => {
+          if (!swipe || e.pointerId !== swipe.pointer) return;
+          const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+          if (!swipe.active) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
+            if (dx * swipe.dir < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+            swipe.active = true;
+            swipe.li.classList.add('swiping', swipe.dir > 0 ? 'to-done' : 'to-active');
+            try { wrap.setPointerCapture(e.pointerId); } catch {}
+          }
+          swipe.dx = swipe.dir * Math.max(0, dx * swipe.dir);
+          swipe.li.style.transform = `translateX(${swipe.dx}px)`;
+        });
+        const end = cancelled => e => {
+          if (!swipe || e.pointerId !== swipe.pointer) return;
+          const s = swipe; swipe = null;
+          if (!s.active) return;
+          swipedAt = Date.now();
+          s.li.classList.remove('swiping');
+          s.li.style.transform = '';
+          if (!cancelled && Math.abs(s.dx) >= SWIPE_MIN) return toggleWithSlide(s.id, s.dx);
+          s.li.animate([{ transform: `translateX(${s.dx}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+          setTimeout(() => { if (!s.li.classList.contains('leaving')) s.li.classList.remove('to-done', 'to-active'); }, 160);
+        };
+        wrap.addEventListener('pointerup', end(false));
+        wrap.addEventListener('pointercancel', end(true));
+        // A swipe must not also count as a tap that opens the task.
+        wrap.addEventListener('click', e => { if (Date.now() - swipedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+      }
+
       function deleteTask(id) {
         const i = tasks.findIndex(x => x.id === id); if (i === -1) return;
         const r = tasks[i]; pushUndo(`deleted "${r.title}"`, tasks); tasks.splice(i, 1);
@@ -1760,7 +1860,7 @@
         el.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', () => { state.timeWindow = +b.getAttribute('data-win'); state.dismissedSkipIds = []; savePrefs(); render(); }));
         el.querySelector('[data-odet]')?.addEventListener('click', () => openDetail(t.id));
         el.querySelector('[data-foc]')?.addEventListener('click', () => openFocus(t.id));
-        el.querySelector('[data-dn]')?.addEventListener('click', () => toggleDone(t.id));
+        el.querySelector('[data-dn]')?.addEventListener('click', () => toggleWithSlide(t.id));
         el.querySelector('[data-skip]')?.addEventListener('click', () => { state.dismissedSkipIds.push(t.id); if (state.dismissedSkipIds.length >= items.length) state.dismissedSkipIds = []; render(); });
       }
 
@@ -1783,12 +1883,14 @@
               <div class="task-title-line"><span class="task-title ${t.done ? 'done' : ''}">${esc(t.title)}</span>${dot}</div>
               ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
             </div>
-            <div class="row-actions">
+            <div class="row-actions ${t.done ? 'always' : ''}">
               ${!t.done ? `
                 <button type="button" data-focus="${t.id}" class="row-act" title="Focus mode"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
                 <button type="button" data-snooze="${t.id}" class="row-act" title="Push to next day"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
-              ` : ''}
-              <button type="button" data-delete="${t.id}" class="row-act danger" title="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+              ` : `
+                <button type="button" data-toggle="${t.id}" class="row-act" title="Move back to active" aria-label="Move back to active"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+              `}
+              <button type="button" data-delete="${t.id}" class="row-act danger" title="Delete" aria-label="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
             </div>
           </li>`;
       }
@@ -1823,9 +1925,7 @@
 
         wrap.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', e => {
           e.stopPropagation();
-          const id = b.getAttribute('data-toggle'), li = b.closest('li'), t = tasks.find(x => x.id === id);
-          if (t && !t.done && state.view !== 'done' && li) { b.disabled = true; li.classList.add('removing'); setTimeout(() => toggleDone(id), 160); }
-          else toggleDone(id);
+          toggleWithSlide(b.getAttribute('data-toggle'));
         }));
         wrap.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.getAttribute('data-open'))));
         wrap.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openFocus(b.getAttribute('data-focus')); }));
@@ -1836,8 +1936,20 @@
       // ---------- Detail ----------
       function openDetail(id) { if (!tasks.find(x => x.id === id)) return; state.detailId = id; state.selectedId = id; document.getElementById('detail-modal').classList.remove('hidden'); renderDetail(); }
       function closeDetail() { state.detailId = null; document.getElementById('detail-modal').classList.add('hidden'); }
+      const parseTags = v => [...new Set(v.split(/[,\s]+/).map(x => x.replace(/^#/, '').trim().toLowerCase()).filter(Boolean))];
+      // Fields save as you edit; this also picks up anything still being typed, then closes.
+      function saveDetail() {
+        const t = tasks.find(x => x.id === state.detailId); if (!t) return closeDetail();
+        const val = id => document.getElementById(id).value.trim();
+        if (val('d-title')) t.title = val('d-title');
+        t.tags = parseTags(val('d-tags'));
+        if (val('d-sub-in')) (t.subtasks ||= []).push({ id: makeId(), text: val('d-sub-in'), done: false });
+        saveTasks(); closeDetail(); render(); showToast('Saved', false);
+      }
       function renderDetail() {
         const t = tasks.find(x => x.id === state.detailId); if (!t) return closeDetail();
+        document.getElementById('detail-undo-btn').classList.toggle('hidden', !t.done);
+        document.getElementById('detail-focus-btn').classList.toggle('hidden', t.done);
         const today = todayISO(), qd = [{l:'Today',v:today},{l:'Tomorrow',v:addDaysISO(today,1)},{l:'Next Mon',v:nextWeekdayISO(1)},{l:'No date',v:''}];
         const subs = t.subtasks || [], body = document.getElementById('detail-body');
         body.innerHTML = `
@@ -1895,7 +2007,7 @@
         body.querySelectorAll('[data-dp]').forEach(b => b.addEventListener('click', () => { t.priority = b.getAttribute('data-dp'); saveTasks(); renderDetail(); render(); }));
         body.querySelectorAll('[data-dm]').forEach(b => b.addEventListener('click', () => { const v = +b.getAttribute('data-dm'); t.duration = t.duration === v ? null : v; saveTasks(); renderDetail(); render(); }));
         body.querySelector('#d-rep').addEventListener('change', e => { t.repeat = e.target.value || null; if (t.repeat && !t.due) t.due = todayISO(); saveTasks(); renderDetail(); render(); });
-        body.querySelector('#d-tags').addEventListener('change', e => { t.tags = [...new Set(e.target.value.split(/[,\s]+/).map(x => x.replace(/^#/, '').trim().toLowerCase()).filter(Boolean))]; saveTasks(); render(); });
+        body.querySelector('#d-tags').addEventListener('change', e => { t.tags = parseTags(e.target.value); saveTasks(); render(); });
         body.querySelector('#d-suggest').addEventListener('click', () => {
           t.subtasks ||= []; const ex = new Set(t.subtasks.map(s => s.text.toLowerCase())); let n = 0;
           for (const txt of suggestSubtasksFor(t.title)) if (!ex.has(txt.toLowerCase())) { t.subtasks.push({ id: makeId(), text: txt, done: false }); n++; }
@@ -1908,62 +2020,55 @@
 
       // ---------- Focus Mode ----------
       function openFocus(id) {
-        const t = tasks.find(x => x.id === id); if (!t) return;
+        const t = tasks.find(x => x.id === id); if (!t || t.done) return;
         closeDetail(); state.focusId = id; stopTimer();
         const mins = t.duration || 25; state.focusTimer.totalSec = mins * 60; state.focusTimer.remainingSec = mins * 60;
-        document.getElementById('focus-overlay').classList.remove('hidden'); renderFocus();
+        document.getElementById('focus-overlay').classList.remove('hidden'); startTimer();
       }
       function closeFocus() { stopTimer(); state.focusId = null; document.getElementById('focus-overlay').classList.add('hidden'); }
       function stopTimer() { if (state.focusTimer.intervalId) clearInterval(state.focusTimer.intervalId); state.focusTimer.intervalId = null; state.focusTimer.running = false; }
-      function toggleTimer() {
-        if (state.focusTimer.running) stopTimer();
-        else {
-          if (state.focusTimer.remainingSec <= 0) state.focusTimer.remainingSec = state.focusTimer.totalSec;
-          state.focusTimer.running = true;
-          state.focusTimer.intervalId = setInterval(() => {
-            if (state.focusTimer.remainingSec > 0) { state.focusTimer.remainingSec--; updateClock(); }
-            else { stopTimer(); showToast('Time is up — nice work!', false); renderFocus(); }
-          }, 1000);
-        }
+      // Time left comes from the clock, so it stays right when the tab is in the background or the phone sleeps.
+      function tickTimer() {
+        const f = state.focusTimer; if (!f.running) return;
+        f.remainingSec = Math.max(0, Math.ceil((f.endAt - Date.now()) / 1000));
+        if (f.remainingSec > 0) return updateClock();
+        stopTimer(); renderFocus(); showToast('Time is up — nice work!', false);
+      }
+      function startTimer() {
+        const f = state.focusTimer; stopTimer();
+        f.running = true; f.endAt = Date.now() + f.remainingSec * 1000;
+        f.intervalId = setInterval(tickTimer, 500);
         renderFocus();
       }
+      function toggleTimer() {
+        const f = state.focusTimer;
+        if (f.running) { tickTimer(); stopTimer(); renderFocus(); return; }
+        if (f.remainingSec <= 0) f.totalSec = f.remainingSec = 300;
+        startTimer();
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) tickTimer(); });
       const fmtClock = sec => `${pad2(Math.floor(sec / 60))}:${pad2(sec % 60)}`;
+      const focusPct = () => 100 * (1 - state.focusTimer.remainingSec / (state.focusTimer.totalSec || 1));
       function updateClock() {
-        const c = document.getElementById('focus-clock'), r = document.getElementById('focus-ring');
+        const c = document.getElementById('focus-clock'), b = document.getElementById('focus-bar');
         if (c) c.textContent = fmtClock(state.focusTimer.remainingSec);
-        if (r) { const circ = 2 * Math.PI * 88; r.setAttribute('stroke-dashoffset', String(circ * (1 - (state.focusTimer.totalSec ? state.focusTimer.remainingSec / state.focusTimer.totalSec : 0)))); }
+        if (b) b.style.width = `${focusPct()}%`;
       }
       function renderFocus() {
         const t = tasks.find(x => x.id === state.focusId); if (!t) return closeFocus();
-        const circ = 2 * Math.PI * 88, pct = state.focusTimer.totalSec ? state.focusTimer.remainingSec / state.focusTimer.totalSec : 0, subs = t.subtasks || [];
-        const body = document.getElementById('focus-body');
+        const f = state.focusTimer, subs = t.subtasks || [], body = document.getElementById('focus-body');
         body.innerHTML = `
-          <div class="ring-box">
-            <svg width="204" height="204" viewBox="0 0 204 204" style="transform:rotate(-90deg)" aria-hidden="true">
-              <circle cx="102" cy="102" r="88" fill="none" stroke="var(--border)" stroke-width="5" />
-              <circle id="focus-ring" class="ring-progress" cx="102" cy="102" r="88" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}" />
-            </svg>
-            <div class="ring-center">
-              <span id="focus-clock" class="focus-clock tabular">${fmtClock(state.focusTimer.remainingSec)}</span>
-              <span class="focus-state">${state.focusTimer.running ? 'Focusing…' : 'Paused'}</span>
-            </div>
-          </div>
           <h2 class="focus-title">${esc(t.title)}</h2>
-          ${t.notes ? `<p class="focus-notes">${esc(t.notes)}</p>` : ''}
-          ${subs.length ? `<ul class="focus-subs">${subs.map(s => `<li><button type="button" data-fsub="${s.id}" class="sub-item" style="width:100%;text-align:left"><span class="sub-check ${s.done?'done':''}">${s.done?`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`:''}</span><span class="sub-text ${s.done?'done':''}">${esc(s.text)}</span></button></li>`).join('')}</ul>` : ''}
+          <div id="focus-clock" class="focus-clock tabular ${f.running ? '' : 'paused'}">${fmtClock(f.remainingSec)}</div>
+          <div class="focus-bar"><span id="focus-bar" style="width:${focusPct()}%"></span></div>
+          ${subs.length ? `<ul class="focus-subs">${subs.map(s => `<li><button type="button" data-fsub="${s.id}" class="sub-item" style="width:100%;text-align:left"><span class="sub-check ${s.done ? 'done' : ''}">${s.done ? CHECK_SVG : ''}</span><span class="sub-text ${s.done ? 'done' : ''}">${esc(s.text)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="focus-btns">
-            <button id="f-tog" type="button" class="btn-primary">${state.focusTimer.running ? 'Pause' : 'Start'}</button>
-            <button id="f-p5" type="button" class="chip chip-soft">+5m</button>
-            <button id="f-done" type="button" class="chip chip-success">Complete</button>
+            <button id="f-tog" type="button" class="btn-ghost">${f.running ? 'Pause' : f.remainingSec > 0 ? 'Resume' : '5 more min'}</button>
+            <button id="f-done" type="button" class="btn-primary">Done</button>
           </div>`;
         body.querySelector('#f-tog').addEventListener('click', toggleTimer);
-        body.querySelector('#f-p5').addEventListener('click', () => { state.focusTimer.totalSec += 300; state.focusTimer.remainingSec += 300; updateClock(); });
-        body.querySelector('#f-done').addEventListener('click', () => {
-          const cid = t.id; stopTimer(); toggleDone(cid);
-          const next = getBestNextTask(getTasksForView('now'));
-          if (next && next.task.id !== cid) openFocus(next.task.id); else closeFocus();
-        });
-        body.querySelectorAll('[data-fsub]').forEach(b => b.addEventListener('click', () => { const s = (t.subtasks||[]).find(x => x.id === b.getAttribute('data-fsub')); if (s) { s.done = !s.done; saveTasks(); renderFocus(); render(); } }));
+        body.querySelector('#f-done').addEventListener('click', () => { closeFocus(); toggleDone(t.id); });
+        body.querySelectorAll('[data-fsub]').forEach(b => b.addEventListener('click', () => { const s = subs.find(x => x.id === b.getAttribute('data-fsub')); if (s) { s.done = !s.done; saveTasks(); renderFocus(); render(); } }));
       }
 
       // ---------- Main Render ----------
@@ -2027,8 +2132,11 @@
         r.readAsText(f); e.target.value = '';
       });
 
+      setupSwipe(document.getElementById('task-list-wrap'));
       document.getElementById('detail-modal').addEventListener('click', closeDetail);
       document.querySelectorAll('[data-close="detail"]').forEach(el => el.addEventListener('click', closeDetail));
+      document.getElementById('detail-save-btn').addEventListener('click', saveDetail);
+      document.getElementById('detail-undo-btn').addEventListener('click', () => { const id = state.detailId; closeDetail(); if (id) toggleDone(id); });
       document.getElementById('detail-focus-btn').addEventListener('click', () => state.detailId && openFocus(state.detailId));
       document.getElementById('detail-delete-btn').addEventListener('click', () => state.detailId && deleteTask(state.detailId));
       document.getElementById('focus-close').addEventListener('click', closeFocus);
@@ -2059,7 +2167,7 @@
           state.selectedId = items[e.key.toLowerCase() === 'j' ? (idx < items.length - 1 ? idx + 1 : 0) : (idx > 0 ? idx - 1 : items.length - 1)].task.id;
           render(); document.querySelector(`[data-task-id="${state.selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
         } else if (e.key === 'Enter' && state.selectedId) { e.preventDefault(); openDetail(state.selectedId); }
-        else if (e.key === ' ' && state.selectedId) { e.preventDefault(); toggleDone(state.selectedId); }
+        else if (e.key === ' ' && state.selectedId) { e.preventDefault(); toggleWithSlide(state.selectedId); }
       });
 
       // ---------- Footer: Share & Install ----------

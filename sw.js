@@ -1,5 +1,5 @@
-const CACHE = 'sift-pwa-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE = 'sift-pwa-v2';
+const ASSETS = ['./', './index.html', './privacy.html', './manifest.json', './icon.svg', './logos/whatsapp.svg', './logos/facebook.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

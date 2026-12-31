@@ -109,6 +109,13 @@
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
     }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+    }
 
     button, input, textarea, select {
       font-family: inherit;
@@ -130,12 +137,14 @@
 
     /* Container */
     .shell {
+      flex: 1 0 auto;
+      width: 100%;
       max-width: 640px;
       margin: 0 auto;
-      padding: calc(20px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+      padding: calc(20px + env(safe-area-inset-top)) 16px 48px;
     }
     @media (min-width: 640px) {
-      .shell { padding: calc(40px + env(safe-area-inset-top)) 24px 96px; }
+      .shell { padding: calc(40px + env(safe-area-inset-top)) 24px 56px; }
     }
 
     /* Header */
@@ -894,6 +903,138 @@
     @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
     @keyframes rowOut { to { opacity: 0; transform: translateX(10px); } }
+
+    /* DhananjayX shared dark footer (matches easy-weather) */
+    footer.dx-footer {
+      --footer-bg: #0b0f14;
+      --footer-accent: #f5f7f9;
+      flex-shrink: 0;
+      width: 100%;
+      background: var(--footer-bg);
+      color: #a9b5bf;
+      font-size: 14px;
+      padding: 28px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      footer.dx-footer { padding: 28px 24px calc(28px + env(safe-area-inset-bottom)); }
+    }
+    .footer-inner {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+    .share-icons { display: flex; margin: 0 -8px; }
+    .share-icons :is(a, button) {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 44px;
+      padding: 0;
+      color: var(--footer-accent);
+      text-decoration: none;
+      transition: opacity 0.14s ease;
+    }
+    .share-icons :is(a, button):hover { opacity: 0.78; }
+    .share-icons :is(img, svg) { width: 20px; height: 20px; }
+    .share-icons .done, .share-icons .copied .link-icon { display: none; }
+    .share-icons .copied .done { display: block; color: #60d669; }
+    .footer-note { margin: 10px 0 0; line-height: 1.5; }
+    .footer-note a { color: #e8edf1; text-decoration: underline; text-underline-offset: 2px; }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .footer-links :is(a, button) {
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 11px;
+      border: 1px solid #46535f;
+      border-radius: 18px;
+      background: #18212a;
+      color: var(--footer-accent);
+      font-size: 13px;
+      text-decoration: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .footer-links :is(a, button):hover {
+      border-color: #6b7b89;
+      background: #202b36;
+    }
+    .footer-end {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #27313a;
+      font-size: 13px;
+    }
+    .footer-end p { margin: 0; }
+    /* DhananjayX footer logo, the same in every app. Made for a dark footer. */
+    .dx {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 14px;
+      line-height: 30px;
+      color: #e8edf1;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .dx span { height: 32px; padding: 0 9px; border: 1px solid #e8edf1; }
+    .dx-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 8px 0 0 8px;
+      background: #e8edf1;
+      color: #15202a;
+      font-weight: 600;
+    }
+    .dx-name svg { width: 16px; height: 16px; }
+    .dx-cut { stroke: #e8edf1; }
+    .dx .dx-site { border-color: #46535f; border-left: 0; border-radius: 0 8px 8px 0; }
+
+    /* Share dialog fallback (when native Web Share API is unavailable) */
+    dialog.share-dialog {
+      width: calc(100% - 32px);
+      max-width: 400px;
+      margin: auto;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      color: var(--fg);
+      box-shadow: var(--shadow);
+    }
+    dialog.share-dialog::backdrop { background: var(--backdrop); }
+    dialog.share-dialog h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+    .share-choices { display: flex; flex-direction: column; margin: 12px 0; }
+    .share-choices :is(a, button) {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 48px;
+      padding: 0 4px;
+      color: var(--fg);
+      font-size: 14px;
+      text-align: left;
+      text-decoration: none;
+      border-radius: 9px;
+      transition: background 0.12s ease;
+    }
+    .share-choices :is(a, button):hover { background: var(--hover); }
+    .share-choices :is(img, svg) { flex: none; width: 22px; height: 22px; object-fit: contain; }
+    .share-link { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; user-select: all; margin: 4px 0 14px; }
   </style>
 </head>
 <body>
@@ -1008,6 +1149,52 @@
 
     <main id="task-list-wrap"></main>
   </div>
+
+  <footer class="dx-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <a class="dx" href="https://github.com/DhananjayX/sift">
+          <span class="dx-name"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 6h42a44 44 0 0 1 0 88H8z"/><path class="dx-cut" stroke-width="13" d="M26 28L68 72M68 28L26 72"/></svg>DhananjayX</span><span class="dx-site">GitHub</span>
+        </a>
+        <div class="share-icons" role="group" aria-label="Share Sift">
+          <a id="quick-whatsapp" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="WhatsApp"><img src="./logos/whatsapp.svg" alt="" /></a>
+          <a id="quick-facebook" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Facebook"><img src="./logos/facebook.svg" alt="" /></a>
+          <button id="quick-copy" type="button" aria-label="Copy link" title="Copy link">
+            <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>
+            <svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+          </button>
+          <button id="share-button" type="button" aria-label="More ways to share" title="Share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          </button>
+          <span id="quick-status" class="sr-only" role="status"></span>
+        </div>
+      </div>
+      <p class="footer-note">Tasks stay on your device. No accounts, ads, or tracking.</p>
+      <div class="footer-links">
+        <button id="install-again" type="button" hidden>Install app</button>
+        <a href="https://github.com/DhananjayX/sift">Source code</a>
+        <a href="./privacy.html">Privacy &amp; terms</a>
+      </div>
+      <div class="footer-end">
+        <p>© 2026 DhananjayX</p>
+        <p id="version">v1.0.0</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-dialog-title">
+    <h2 id="share-dialog-title">Share Sift</h2>
+    <p class="share-link" id="share-dialog-url"></p>
+    <div class="share-choices">
+      <a id="dlg-whatsapp" target="_blank" rel="noopener"><img src="./logos/whatsapp.svg" alt="" />WhatsApp</a>
+      <a id="dlg-facebook" target="_blank" rel="noopener"><img src="./logos/facebook.svg" alt="" />Facebook</a>
+      <button id="dlg-copy" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>
+        Copy link
+      </button>
+    </div>
+    <button id="dlg-close" type="button" class="btn-ghost" style="width:100%;justify-content:center">Close</button>
+  </dialog>
 
   <!-- Detail Sheet -->
   <div id="detail-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title-label">
@@ -1873,6 +2060,61 @@
           render(); document.querySelector(`[data-task-id="${state.selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
         } else if (e.key === 'Enter' && state.selectedId) { e.preventDefault(); openDetail(state.selectedId); }
         else if (e.key === ' ' && state.selectedId) { e.preventDefault(); toggleDone(state.selectedId); }
+      });
+
+      // ---------- Footer: Share & Install ----------
+      const shareUrl = 'https://dhananjayx.github.io/sift/';
+      const shareText = 'Sift — a simple, smart, offline-first task manager';
+      const waHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+      const fbHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+      ['quick-whatsapp', 'dlg-whatsapp'].forEach(id => { const el = document.getElementById(id); if (el) el.href = waHref; });
+      ['quick-facebook', 'dlg-facebook'].forEach(id => { const el = document.getElementById(id); if (el) el.href = fbHref; });
+      const dlgUrl = document.getElementById('share-dialog-url');
+      if (dlgUrl) dlgUrl.textContent = shareUrl;
+
+      let copyTimer = null;
+      const copyShareLink = () => {
+        const quickCopy = document.getElementById('quick-copy');
+        const quickStatus = document.getElementById('quick-status');
+        navigator.clipboard?.writeText(shareUrl).then(() => {
+          quickCopy?.classList.add('copied');
+          if (quickStatus) quickStatus.textContent = 'Link copied';
+          showToast('Link copied', false);
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => { quickCopy?.classList.remove('copied'); if (quickStatus) quickStatus.textContent = ''; }, 2000);
+        }).catch(() => showToast('Could not copy link', false));
+      };
+      document.getElementById('quick-copy')?.addEventListener('click', copyShareLink);
+      document.getElementById('dlg-copy')?.addEventListener('click', () => { copyShareLink(); document.getElementById('share-dialog')?.close(); });
+
+      const shareDialog = document.getElementById('share-dialog');
+      document.getElementById('share-button')?.addEventListener('click', async () => {
+        if (navigator.share) {
+          try { await navigator.share({ title: 'Sift', text: shareText, url: shareUrl }); } catch {}
+        } else {
+          shareDialog?.showModal?.();
+        }
+      });
+      document.getElementById('dlg-close')?.addEventListener('click', () => shareDialog?.close());
+      shareDialog?.addEventListener('click', e => { if (e.target === shareDialog) shareDialog.close(); });
+
+      let deferredInstall = null;
+      const installBtn = document.getElementById('install-again');
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstall = e;
+        if (installBtn) installBtn.hidden = false;
+      });
+      installBtn?.addEventListener('click', async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        try { await deferredInstall.userChoice; } catch {}
+        deferredInstall = null;
+        installBtn.hidden = true;
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstall = null;
+        if (installBtn) installBtn.hidden = true;
       });
 
       // Register offline service worker (safe on HTTPS / localhost)

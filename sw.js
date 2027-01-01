@@ -1,10 +1,11 @@
 const CACHE_PREFIX = 'sift-pwa-';
-const CACHE = `${CACHE_PREFIX}v4`;
+const CACHE = `${CACHE_PREFIX}v5`;
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
   './manifest.json',
+  './versions.json',
   './icon.svg',
   './logos/whatsapp.svg',
   './logos/facebook.svg'

@@ -9,6 +9,9 @@
   "orientation": "portrait-primary",
   "background_color": "#f6f6f3",
   "theme_color": "#0f766e",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://dhananjayx.github.io/sift/manifest.json" }
+  ],
   "icons": [
     {
       "src": "./icon.svg",

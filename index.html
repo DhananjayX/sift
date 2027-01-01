@@ -131,7 +131,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    .hidden { display: none !important; }
+    .hidden, [hidden] { display: none !important; }
     .tabular { font-variant-numeric: tabular-nums; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 
@@ -568,7 +568,7 @@
     .task-row { position: relative; touch-action: pan-y; }
     .task-row.leaving { pointer-events: none; overflow: visible; }
     .task-row.swiping { user-select: none; -webkit-user-select: none; }
-    /* Label that trails the row while it slides: right = done, left = active again */
+    /* Label that trails the row while it slides. ::before shows on a right swipe, ::after on a left one. */
     .task-row::before, .task-row::after {
       position: absolute;
       top: 0;
@@ -580,9 +580,12 @@
       font-size: 13px;
       font-weight: 600;
     }
-    .task-row::before { content: '✓ Done'; right: 100%; justify-content: flex-end; background: var(--success-soft); color: var(--success); }
-    .task-row::after { content: '↩ Active'; left: 100%; background: var(--primary-soft); color: var(--primary); }
-    .task-row.to-done::before, .task-row.to-active::after { display: flex; }
+    .task-row::before { right: 100%; justify-content: flex-end; }
+    .task-row::after { left: 100%; }
+    .task-row[data-act="done"]::before { display: flex; content: '✓ Done'; background: var(--success-soft); color: var(--success); }
+    .task-row[data-act="missed"]::after { display: flex; content: '✕ Not done'; background: var(--warning-soft); color: var(--warning); }
+    .task-row[data-act="delete"]::before { display: flex; content: 'Delete'; background: var(--error-soft); color: var(--error); }
+    .task-row[data-act="active"]::after { display: flex; content: '↩ Active'; background: var(--primary-soft); color: var(--primary); }
 
     .check-hit {
       width: 24px;
@@ -612,6 +615,7 @@
       border-color: var(--primary);
       color: var(--primary-fg);
     }
+    .check-circle.missed { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
 
     .task-main { flex: 1; min-width: 0; }
     .task-title-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
@@ -640,6 +644,10 @@
       font-size: 12px;
       color: var(--muted);
     }
+    .result { font-weight: 600; white-space: nowrap; }
+    .result.done { color: var(--success); }
+    .result.missed { color: var(--warning); }
+    .history-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .due-late { color: var(--error); font-weight: 500; }
     .due-today { color: var(--primary); font-weight: 500; }
     .tag-pill {
@@ -799,6 +807,31 @@
     @media (min-width: 500px) { .two-col { grid-template-columns: 1fr 1fr; } }
     .date-pair { display: flex; gap: 8px; margin-top: 8px; }
     .date-pair .time-ctrl { width: 120px; flex-shrink: 0; }
+
+    /* Report for a repeating task */
+    .report { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; }
+    .report-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .report-stats b { display: block; font-size: 20px; line-height: 1.25; }
+    .report-stats span, .report-note { font-size: 12px; color: var(--muted); }
+    .report-note { margin: 10px 0 0; }
+    .report-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; text-align: center; }
+    .report-grid > span { font-size: 12px; color: var(--muted); }
+    .report-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+    .day {
+      min-height: 42px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .day b { display: block; font-size: 14px; }
+    .day.done { background: var(--success-soft); color: var(--success); }
+    .day.missed { background: var(--warning-soft); color: var(--warning); }
+    .day.today { border-color: var(--primary); }
+    .day:disabled { cursor: default; }
+    .day.off { background: none; opacity: 0.55; }
 
     .sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .sub-item { display: flex; align-items: center; gap: 10px; }
@@ -989,6 +1022,7 @@
       font-size: 13px;
     }
     .footer-end p { margin: 0; }
+    #version { min-height: 32px; margin: -6px 0; text-decoration: underline; text-underline-offset: 3px; }
     /* DhananjayX footer logo, the same in every app. Made for a dark footer. */
     .dx {
       display: inline-flex;
@@ -1028,6 +1062,11 @@
     }
     dialog.share-dialog::backdrop { background: var(--backdrop); }
     dialog.share-dialog h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+    #versions-list { outline: none; max-height: 60vh; overflow-y: auto; margin: 12px 0; }
+    #versions-list h3 { margin: 0; font-size: 15px; }
+    #versions-list p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    #versions-list ul { margin: 8px 0 22px; padding-left: 18px; font-size: 13.5px; }
+    #versions-list li { margin-bottom: 4px; }
     .share-choices { display: flex; flex-direction: column; margin: 12px 0; }
     .share-choices :is(a, button) {
       display: flex;
@@ -1112,7 +1151,7 @@
             </button>
             <button data-action="clear-done" type="button" class="menu-item danger">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-              Clear completed
+              Clear history
             </button>
           </div>
         </div>
@@ -1188,7 +1227,7 @@
       </div>
       <div class="footer-end">
         <p>© 2026 DhananjayX</p>
-        <p id="version">v1.0.0</p>
+        <button id="version" type="button" title="What's new">v1.1.0</button>
       </div>
     </div>
   </footer>
@@ -1205,6 +1244,12 @@
       </button>
     </div>
     <button id="dlg-close" type="button" class="btn-ghost" style="width:100%;justify-content:center">Close</button>
+  </dialog>
+
+  <dialog id="versions-dialog" class="share-dialog" aria-labelledby="versions-title">
+    <h2 id="versions-title">Versions</h2>
+    <div id="versions-list" tabindex="0"></div>
+    <button id="versions-close" type="button" class="btn-ghost" style="width:100%;justify-content:center">Close</button>
   </dialog>
 
   <!-- Detail Sheet -->
@@ -1260,7 +1305,8 @@
       <div class="sc-row"><span>Focus top task</span><kbd>F</kbd></div>
       <div class="sc-row"><span>Move selection</span><span><kbd>J</kbd> <kbd>K</kbd></span></div>
       <div class="sc-row"><span>Open selected task</span><kbd>Enter</kbd></div>
-      <div class="sc-row"><span>Toggle complete</span><kbd>Space</kbd></div>
+      <div class="sc-row"><span>Done / back to active</span><kbd>Space</kbd></div>
+      <div class="sc-row"><span>Not done</span><kbd>X</kbd></div>
       <div class="sc-row"><span>Undo last action</span><kbd>⌘/Ctrl Z</kbd></div>
       <div class="sc-row"><span>Close panel</span><kbd>Esc</kbd></div>
     </div>
@@ -1337,17 +1383,21 @@
         if (delta === 0) delta = 7;
         return addDaysISO(todayISO(), delta);
       };
-      const nextRecurrenceDate = (iso, repeat) => {
-        const base = iso && iso >= todayISO() ? iso : todayISO();
-        if (repeat === 'daily') return addDaysISO(base, 1);
-        if (repeat === 'weekdays') {
-          let d = addDaysISO(base, 1);
-          while ([0, 6].includes(parseDateObj(d).getDay())) d = addDaysISO(d, 1);
-          return d;
-        }
-        if (repeat === 'weekly') return addDaysISO(base, 7);
-        if (repeat === 'monthly') return addMonthsISO(base, 1);
-        return null;
+      // The next date after `day`, never before `today`. Weekly and monthly tasks keep their original weekday or date.
+      const nextRecurrenceDate = (due, repeat, day, today) => {
+        const fits = d => d > day && d >= today;
+        const step = { weekly: i => addDaysISO(due || day, 7 * i), monthly: i => addMonthsISO(due || day, i) }[repeat];
+        if (step) { let i = 1; while (!fits(step(i))) i++; return step(i); }
+        let d = addDaysISO(day, 1);
+        if (d < today) d = today;
+        if (repeat === 'weekdays') while (isWeekend(d)) d = addDaysISO(d, 1);
+        return d;
+      };
+      const isWeekend = iso => [0, 6].includes(parseDateObj(iso).getDay());
+      const formatDay = iso => {
+        const diff = diffDays(todayISO(), iso);
+        return diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : diff === 1 ? 'Tomorrow'
+          : parseDateObj(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(iso.slice(0, 4) === todayISO().slice(0, 4) ? {} : { year: 'numeric' }) });
       };
 
       // ---------- Natural Language Parser ----------
@@ -1475,7 +1525,7 @@
       }
 
       function computeSmartScore(task, winMin) {
-        if (task.done) return { score: -999, reason: '' };
+        if (!isOpen(task)) return { score: -999, reason: '' };
         const today = todayISO(), now = new Date();
         let score = 0; const reasons = [];
         if (task.due) {
@@ -1516,19 +1566,43 @@
       }
 
       const CHECK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const CROSS_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
 
       // ---------- State ----------
       const makeId = () => 't_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
       const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
+      // A task is 'active', 'done' or 'missed' (removed without doing it). Closed tasks also have
+      // closedAt (when it was removed) and day (the date it counts for). Copies of a repeating task share a seriesId.
+      const isOpen = t => t.status === 'active';
+      const dayOf = ms => toISODate(new Date(ms));
+      // Doing an overdue task counts for today. Not doing it counts for the day it was due.
+      const countsFor = (t, status, today) => t.due && (status === 'missed' || t.due >= today) ? t.due : today;
+
+      // Converts tasks saved by 1.0 (done / doneAt) and links copies of the same repeating task.
+      function normalizeTasks(list, known = []) {
+        const key = t => `${t.repeat}|${String(t.title).trim().toLowerCase()}`, series = {};
+        const out = list.filter(t => t && typeof t === 'object').map(({ done, doneAt, ...t }) => {
+          if (!['active', 'done', 'missed'].includes(t.status)) {
+            t.status = done ? 'done' : 'active';
+            t.closedAt = done ? doneAt || t.createdAt || Date.now() : null;
+          }
+          if (!isOpen(t)) { t.closedAt ||= Date.now(); t.day ||= countsFor(t, t.status, dayOf(t.closedAt)); }
+          return t;
+        });
+        for (const t of [...known, ...out]) if (t.repeat && t.seriesId) series[key(t)] ||= t.seriesId;
+        for (const t of out) if (t.repeat && !t.seriesId) t.seriesId = series[key(t)] ||= makeId();
+        return out;
+      }
+
       function createSampleTasks() {
         const t = todayISO(), tmr = addDaysISO(t, 1), in3 = addDaysISO(t, 3), now = Date.now();
         return [
-          { id: makeId(), title: 'Reply to Maya about Friday timeline', notes: 'Confirm design handoff window and QA coverage.', due: t, time: '15:00', priority: 'high', duration: 10, repeat: null, tags: ['work'], subtasks: [], done: false, doneAt: null, createdAt: now - 5 * 3600000 },
-          { id: makeId(), title: 'Pick up coffee beans & oat milk', notes: '', due: t, time: null, priority: 'none', duration: 15, repeat: null, tags: ['errands'], subtasks: [], done: false, doneAt: null, createdAt: now - 3 * 3600000 },
-          { id: makeId(), title: 'Draft Q1 project priorities doc', notes: 'Keep it to one page: 3 bets, key owners, what waits.', due: tmr, time: null, priority: 'medium', duration: 45, repeat: null, tags: ['work'], subtasks: [{ id: makeId(), text: 'Outline 3 main priorities', done: true }, { id: makeId(), text: 'Write rough first pass', done: false }, { id: makeId(), text: 'Trim to one page & share', done: false }], done: false, doneAt: null, createdAt: now - 26 * 3600000 },
-          { id: makeId(), title: '20-minute evening walk', notes: '', due: t, time: '18:00', priority: 'low', duration: 20, repeat: 'daily', tags: ['health'], subtasks: [], done: false, doneAt: null, createdAt: now - 10 * 3600000 },
-          { id: makeId(), title: 'Renew domain & check auto-pay', notes: '', due: in3, time: null, priority: 'none', duration: 10, repeat: null, tags: ['admin'], subtasks: [], done: false, doneAt: null, createdAt: now - 48 * 3600000 }
+          { id: makeId(), title: 'Reply to Maya about Friday timeline', notes: 'Confirm design handoff window and QA coverage.', due: t, time: '15:00', priority: 'high', duration: 10, repeat: null, tags: ['work'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 5 * 3600000 },
+          { id: makeId(), title: 'Pick up coffee beans & oat milk', notes: '', due: t, time: null, priority: 'none', duration: 15, repeat: null, tags: ['errands'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 3 * 3600000 },
+          { id: makeId(), title: 'Draft Q1 project priorities doc', notes: 'Keep it to one page: 3 bets, key owners, what waits.', due: tmr, time: null, priority: 'medium', duration: 45, repeat: null, tags: ['work'], subtasks: [{ id: makeId(), text: 'Outline 3 main priorities', done: true }, { id: makeId(), text: 'Write rough first pass', done: false }, { id: makeId(), text: 'Trim to one page & share', done: false }], status: 'active', closedAt: null, createdAt: now - 26 * 3600000 },
+          { id: makeId(), title: '20-minute evening walk', notes: '', due: t, time: '18:00', priority: 'low', duration: 20, repeat: 'daily', seriesId: makeId(), tags: ['health'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 10 * 3600000 },
+          { id: makeId(), title: 'Renew domain & check auto-pay', notes: '', due: in3, time: null, priority: 'none', duration: 10, repeat: null, tags: ['admin'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 48 * 3600000 }
         ];
       }
 
@@ -1536,7 +1610,8 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) { const s = createSampleTasks(); localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); return s; }
-          const p = JSON.parse(raw); return Array.isArray(p) ? p : [];
+          const p = JSON.parse(raw); if (!Array.isArray(p)) return [];
+          const list = normalizeTasks(p); localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return list;
         } catch { return createSampleTasks(); }
       };
       const loadPrefs = () => {
@@ -1547,7 +1622,8 @@
       let tasks = loadTasks();
       let prefs = loadPrefs();
       let state = {
-        view: prefs.view || 'now',
+        view: prefs.view === 'done' ? 'history' : prefs.view || 'now',
+        historyFilter: 'all',
         timeWindow: prefs.timeWindow || 0,
         theme: prefs.theme || 'auto',
         searchOpen: false,
@@ -1574,7 +1650,7 @@
         if (!state.undoStack.length) return;
         const last = state.undoStack.pop();
         tasks = JSON.parse(last.snap);
-        saveTasks(); render(); showToast(`Undid: ${last.label}`, false);
+        saveTasks(); render(); if (state.detailId) renderDetail(); showToast(`Undid: ${last.label}`, false);
       }
 
       let toastTimer = null;
@@ -1598,25 +1674,25 @@
       function getTasksForView(view) {
         const today = todayISO(), filtered = tasks.filter(matchesSearchAndTag);
         if (view === 'now') {
-          return filtered.filter(t => !t.done && (!t.due || t.due <= today || t.priority === 'high'))
+          return filtered.filter(t => isOpen(t) && (!t.due || t.due <= today || t.priority === 'high'))
             .map(t => ({ task: t, meta: computeSmartScore(t, state.timeWindow) }))
             .sort((a, b) => b.meta.score - a.meta.score || a.task.createdAt - b.task.createdAt);
         }
         if (view === 'upcoming') {
-          return filtered.filter(t => !t.done && t.due && t.due > today)
+          return filtered.filter(t => isOpen(t) && t.due && t.due > today)
             .sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99:99').localeCompare(b.time || '99:99'))
             .map(t => ({ task: t, meta: computeSmartScore(t, 0) }));
         }
         if (view === 'all') {
-          return filtered.filter(t => !t.done)
+          return filtered.filter(t => isOpen(t))
             .map(t => ({ task: t, meta: computeSmartScore(t, 0) }))
             .sort((a, b) => b.meta.score - a.meta.score || a.task.createdAt - b.task.createdAt);
         }
-        return filtered.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).map(t => ({ task: t, meta: { score: 0, reason: '' } }));
+        return filtered.filter(t => !isOpen(t) && (state.historyFilter === 'all' || t.status === state.historyFilter)).sort((a, b) => b.closedAt - a.closedAt).map(t => ({ task: t, meta: { score: 0, reason: '' } }));
       }
       function getAllTags() {
         const c = {};
-        for (const t of tasks) if (!t.done) for (const tg of (t.tags || [])) c[tg] = (c[tg] || 0) + 1;
+        for (const t of tasks) if (isOpen(t)) for (const tg of (t.tags || [])) c[tg] = (c[tg] || 0) + 1;
         return Object.entries(c).sort((a, b) => b[1] - a[1]);
       }
 
@@ -1630,45 +1706,56 @@
         for (const line of lines) {
           const p = parseSmartTask(line, lines.length === 1 ? state.ignoredTokens : {});
           const title = p.title || line.trim(); if (!title) continue;
-          const task = { id: makeId(), title, notes: '', due: p.due, time: p.time, priority: p.priority, duration: p.duration, repeat: p.repeat, tags: p.tags, subtasks: [], done: false, doneAt: null, createdAt: Date.now() + created.length };
+          const task = { id: makeId(), title, notes: '', due: p.due, time: p.time, priority: p.priority, duration: p.duration, repeat: p.repeat, ...(p.repeat && { seriesId: makeId() }), tags: p.tags, subtasks: [], status: 'active', closedAt: null, createdAt: Date.now() + created.length };
           tasks.unshift(task); created.push(task);
         }
         if (!created.length) return;
         saveTasks(); input.value = ''; autoResize(input); state.ignoredTokens = {};
-        if (state.view === 'done') state.view = 'now';
+        if (state.view === 'history') state.view = 'now';
         if (created.length === 1 && created[0].due && created[0].due > todayISO() && created[0].priority !== 'high' && state.view === 'now') {
           showToast(`Scheduled ${formatDueLabel(created[0].due, created[0].time)} (Upcoming)`);
         } else if (created.length > 1) showToast(`Added ${created.length} tasks`);
         render();
       }
-      // The next copy of a repeating task. Also used to tell whether an existing copy is still untouched.
+      // The next copy of a closed repeating task. Also used to tell whether an existing copy is still untouched.
       function nextOccurrence(t) {
-        const copy = JSON.parse(JSON.stringify(t));
-        delete copy.nextId;
-        return { ...copy, id: makeId(), due: nextRecurrenceDate(t.due, t.repeat), done: false, doneAt: null, createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) };
+        const { nextId, day, ...copy } = JSON.parse(JSON.stringify(t));
+        return { ...copy, id: makeId(), due: nextRecurrenceDate(t.due, t.repeat, t.day, dayOf(t.closedAt)), status: 'active', closedAt: null, createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) };
       }
-      const occurrenceKey = t => JSON.stringify([t.title, t.notes, t.due, t.time, t.priority, t.duration, t.repeat, t.tags, t.done, (t.subtasks || []).map(s => [s.text, s.done])]);
+      const occurrenceKey = t => JSON.stringify([t.title, t.notes, t.due, t.time, t.priority, t.duration, t.repeat, t.tags, t.status, (t.subtasks || []).map(s => [s.text, s.done])]);
+      const RESULT = { done: 'Done', missed: 'Not done' };
+      const refresh = full => { if (full) render(); else { renderHeader(); renderTabs(); } };
 
-      function toggleDone(id, doRender = true) {
-        const t = tasks.find(x => x.id === id); if (!t) return;
-        pushUndo(t.done ? `reopened "${t.title}"` : `completed "${t.title}"`, tasks);
-        if (!t.done) {
-          let msg = `Completed "${t.title}"`;
-          if (t.repeat) {
-            const next = nextOccurrence(t);
-            tasks.unshift(next); t.nextId = next.id;
-            msg = `Done! Next scheduled ${formatDueLabel(next.due, t.time)}`;
-          }
-          t.done = true; t.doneAt = Date.now();
-          saveTasks(); showToast(msg, true);
-        } else {
-          // Reopening a repeating task takes back the copy it created, unless that copy was edited or completed.
-          const next = t.nextId && tasks.find(x => x.id === t.nextId);
-          if (next && t.repeat && occurrenceKey(next) === occurrenceKey(nextOccurrence(t))) tasks = tasks.filter(x => x !== next);
-          delete t.nextId;
-          t.done = false; t.doneAt = null; saveTasks(); showToast(`Moved "${t.title}" back to active`, true);
+      // Takes a task off the list as 'done' or 'missed'.
+      function closeTask(id, status, { day, doRender = true } = {}) {
+        const t = tasks.find(x => x.id === id); if (!t || !isOpen(t)) return;
+        pushUndo(`${RESULT[status].toLowerCase()} "${t.title}"`, tasks);
+        t.status = status; t.closedAt = Date.now(); t.day = day || countsFor(t, status, todayISO());
+        let msg = `${RESULT[status]}: "${t.title}"`;
+        if (t.repeat) {
+          t.seriesId ||= makeId();
+          const next = nextOccurrence(t);
+          tasks.unshift(next); t.nextId = next.id;
+          msg = `${RESULT[status]}. Next: ${formatDueLabel(next.due, next.time)}`;
         }
-        if (doRender) render(); else { renderHeader(); renderTabs(); }
+        saveTasks(); showToast(msg, true); refresh(doRender);
+      }
+      function reopenTask(id, doRender = true) {
+        const t = tasks.find(x => x.id === id); if (!t || isOpen(t)) return;
+        pushUndo(`reopened "${t.title}"`, tasks);
+        // A repeating task takes back the copy it created, unless that copy was edited or closed.
+        const next = t.nextId && tasks.find(x => x.id === t.nextId);
+        if (next && t.repeat && occurrenceKey(next) === occurrenceKey(nextOccurrence(t))) tasks = tasks.filter(x => x !== next);
+        delete t.nextId; delete t.day;
+        t.status = 'active'; t.closedAt = null;
+        saveTasks(); showToast(`Moved "${t.title}" back to active`, true); refresh(doRender);
+      }
+      // Corrects a record in History: done <-> not done.
+      function switchResult(id) {
+        const t = tasks.find(x => x.id === id); if (!t || isOpen(t)) return;
+        pushUndo(`changed "${t.title}"`, tasks);
+        t.status = t.status === 'done' ? 'missed' : 'done';
+        saveTasks(); showToast(`Changed to ${RESULT[t.status].toLowerCase()}`, true); render();
       }
 
       // Saves the change straight away, then slides the row out before the list is redrawn.
@@ -1677,18 +1764,20 @@
         clearTimeout(slideTimer);
         slideTimer = setTimeout(() => { if (swipe?.active) redrawAfterSlide(150); else render(); }, ms);
       }
-      function toggleWithSlide(id, fromX = 0) {
-        const t = tasks.find(x => x.id === id); if (!t) return;
+      const RIGHT = ['done', 'delete'];
+      function actWithSlide(id, act, fromX = 0) {
         const li = [...document.querySelectorAll('[data-task-id]')].find(x => x.getAttribute('data-task-id') === id);
-        if (!li) return toggleDone(id);
-        if (li.classList.contains('leaving')) return;
-        const finishing = !t.done, dir = finishing ? 1 : -1;
-        toggleDone(id, false);
-        li.classList.add('leaving', finishing ? 'to-done' : 'to-active');
-        if (finishing) {
+        if (li?.classList.contains('leaving')) return;
+        const dir = RIGHT.includes(act) ? 1 : -1, redraw = !li;
+        if (act === 'delete') deleteTask(id, redraw);
+        else if (act === 'active') reopenTask(id, redraw);
+        else closeTask(id, act, { doRender: redraw });
+        if (!li) return;
+        li.classList.add('leaving'); li.dataset.act = act;
+        if (RESULT[act]) {
           const c = li.querySelector('.check-circle');
-          c.classList.add('done'); c.innerHTML = CHECK_SVG;
-          li.querySelector('.task-title').classList.add('done');
+          c.classList.add(act); c.innerHTML = act === 'done' ? CHECK_SVG : CROSS_SVG;
+          li.querySelector('.task-title').classList.toggle('done', act === 'done');
         }
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return redrawAfterSlide(250);
         const hold = fromX ? 0 : 200, slide = 280, fold = 160, h = li.offsetHeight;
@@ -1698,7 +1787,7 @@
         redrawAfterSlide(hold + slide + fold);
       }
 
-      // Finger swipe on a row: right completes an active task, left reopens a done one.
+      // Finger swipe on a row. Active task: right = done, left = not done. History: right = delete, left = active again.
       let swipe = null, swipedAt = 0;
       const SWIPE_MIN = 80;
       function setupSwipe(wrap) {
@@ -1706,19 +1795,20 @@
           if (e.pointerType === 'mouse' || !e.isPrimary) return;
           const li = e.target.closest('[data-task-id]'); if (!li || li.classList.contains('leaving')) return;
           const t = tasks.find(x => x.id === li.getAttribute('data-task-id')); if (!t) return;
-          swipe = { li, id: t.id, dir: t.done ? -1 : 1, x: e.clientX, y: e.clientY, pointer: e.pointerId, dx: 0, active: false };
+          swipe = { li, id: t.id, acts: isOpen(t) ? ['missed', 'done'] : ['active', 'delete'], act: null, x: e.clientX, y: e.clientY, pointer: e.pointerId, dx: 0, active: false };
         });
         wrap.addEventListener('pointermove', e => {
           if (!swipe || e.pointerId !== swipe.pointer) return;
           const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
           if (!swipe.active) {
             if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
-            if (dx * swipe.dir < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+            if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
             swipe.active = true;
-            swipe.li.classList.add('swiping', swipe.dir > 0 ? 'to-done' : 'to-active');
+            swipe.li.classList.add('swiping');
             try { wrap.setPointerCapture(e.pointerId); } catch {}
           }
-          swipe.dx = swipe.dir * Math.max(0, dx * swipe.dir);
+          swipe.dx = dx;
+          swipe.li.dataset.act = swipe.act = swipe.acts[dx > 0 ? 1 : 0];
           swipe.li.style.transform = `translateX(${swipe.dx}px)`;
         });
         const end = cancelled => e => {
@@ -1728,9 +1818,9 @@
           swipedAt = Date.now();
           s.li.classList.remove('swiping');
           s.li.style.transform = '';
-          if (!cancelled && Math.abs(s.dx) >= SWIPE_MIN) return toggleWithSlide(s.id, s.dx);
+          if (!cancelled && Math.abs(s.dx) >= SWIPE_MIN) return actWithSlide(s.id, s.act, s.dx);
           s.li.animate([{ transform: `translateX(${s.dx}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
-          setTimeout(() => { if (!s.li.classList.contains('leaving')) s.li.classList.remove('to-done', 'to-active'); }, 160);
+          setTimeout(() => { if (!s.li.classList.contains('leaving')) delete s.li.dataset.act; }, 160);
         };
         wrap.addEventListener('pointerup', end(false));
         wrap.addEventListener('pointercancel', end(true));
@@ -1738,11 +1828,11 @@
         wrap.addEventListener('click', e => { if (Date.now() - swipedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
       }
 
-      function deleteTask(id) {
+      function deleteTask(id, doRender = true) {
         const i = tasks.findIndex(x => x.id === id); if (i === -1) return;
         const r = tasks[i]; pushUndo(`deleted "${r.title}"`, tasks); tasks.splice(i, 1);
         if (state.detailId === id) closeDetail(); if (state.focusId === id) closeFocus();
-        saveTasks(); showToast(`Deleted "${r.title}"`, true); render();
+        saveTasks(); showToast(`Deleted "${r.title}"`, true); refresh(doRender);
       }
       function snoozeTask(id) {
         const t = tasks.find(x => x.id === id); if (!t) return;
@@ -1751,7 +1841,7 @@
         saveTasks(); showToast(`Moved to ${formatDueLabel(t.due, t.time)}`, true); render();
       }
       function rescheduleAllOverdue() {
-        const today = todayISO(), ov = tasks.filter(t => !t.done && t.due && t.due < today);
+        const today = todayISO(), ov = tasks.filter(t => isOpen(t) && t.due && t.due < today);
         if (!ov.length) return;
         pushUndo(`moved ${ov.length} overdue tasks`, tasks); ov.forEach(t => t.due = today);
         saveTasks(); showToast(`Moved ${ov.length} task${ov.length === 1 ? '' : 's'} to today`, true); render();
@@ -1762,22 +1852,22 @@
         const now = new Date(), today = todayISO();
         document.getElementById('header-date').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
         const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        const doneToday = tasks.filter(t => t.done && t.doneAt >= start).length;
-        const openToday = tasks.filter(t => !t.done && t.due && t.due <= today).length;
+        const doneToday = tasks.filter(t => t.status === 'done' && t.closedAt >= start && t.day >= today).length;
+        const openToday = tasks.filter(t => isOpen(t) && t.due && t.due <= today).length;
         const totalToday = doneToday + openToday;
         document.getElementById('progress-ring').setAttribute('stroke-dashoffset', String(47.12 * (1 - (totalToday ? Math.min(1, doneToday / totalToday) : 0))));
         document.getElementById('progress-text').textContent = `${doneToday}/${totalToday}`;
-        const open = tasks.filter(t => !t.done).length;
+        const open = tasks.filter(t => isOpen(t)).length;
         document.getElementById('header-sub').textContent = open === 0 ? 'All clear. Enjoy the quiet.' : openToday === 0 ? `${open} open · nothing overdue` : `${openToday} for today · ${open} open total`;
       }
 
       function renderTabs() {
         const today = todayISO();
         const tabs = [
-          { id: 'now', label: 'Now', count: tasks.filter(t => !t.done && (!t.due || t.due <= today || t.priority === 'high')).length },
-          { id: 'upcoming', label: 'Upcoming', count: tasks.filter(t => !t.done && t.due && t.due > today).length },
-          { id: 'all', label: 'All', count: tasks.filter(t => !t.done).length },
-          { id: 'done', label: 'Done', count: tasks.filter(t => t.done).length }
+          { id: 'now', label: 'Now', count: tasks.filter(t => isOpen(t) && (!t.due || t.due <= today || t.priority === 'high')).length },
+          { id: 'upcoming', label: 'Upcoming', count: tasks.filter(t => isOpen(t) && t.due && t.due > today).length },
+          { id: 'all', label: 'All', count: tasks.filter(t => isOpen(t)).length },
+          { id: 'history', label: 'History', count: tasks.filter(t => !isOpen(t)).length }
         ];
         const el = document.getElementById('view-tabs');
         el.innerHTML = tabs.map(t => `<button type="button" data-tab="${t.id}" class="tab ${state.view === t.id ? 'active' : ''}"><span>${t.label}</span><span class="tab-count tabular">${t.count}</span></button>`).join('');
@@ -1860,35 +1950,39 @@
         el.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', () => { state.timeWindow = +b.getAttribute('data-win'); state.dismissedSkipIds = []; savePrefs(); render(); }));
         el.querySelector('[data-odet]')?.addEventListener('click', () => openDetail(t.id));
         el.querySelector('[data-foc]')?.addEventListener('click', () => openFocus(t.id));
-        el.querySelector('[data-dn]')?.addEventListener('click', () => toggleWithSlide(t.id));
+        el.querySelector('[data-dn]')?.addEventListener('click', () => actWithSlide(t.id, 'done'));
         el.querySelector('[data-skip]')?.addEventListener('click', () => { state.dismissedSkipIds.push(t.id); if (state.dismissedSkipIds.length >= items.length) state.dismissedSkipIds = []; render(); });
       }
 
       function renderRow(t, sel) {
-        const today = todayISO(), late = !t.done && t.due && t.due < today, isToday = !t.done && t.due === today;
-        const pCls = t.done ? 'done' : t.priority === 'high' ? 'prio-high' : t.priority === 'medium' ? 'prio-medium' : '';
+        const today = todayISO(), late = isOpen(t) && t.due && t.due < today, isToday = isOpen(t) && t.due === today;
+        const closed = !isOpen(t), pCls = closed ? t.status : t.priority === 'high' ? 'prio-high' : t.priority === 'medium' ? 'prio-medium' : '';
         const subs = t.subtasks || [], sDone = subs.filter(s => s.done).length, meta = [];
-        if (t.due) meta.push(`<span class="${late ? 'due-late' : isToday ? 'due-today' : ''}" style="white-space:nowrap">${esc(formatDueLabel(t.due, t.time))}</span>`);
-        if (t.duration) meta.push(`<span style="white-space:nowrap">${esc(formatDuration(t.duration))}</span>`);
+        if (closed) {
+          meta.push(`<span class="result ${t.status}">${RESULT[t.status]}</span><span style="white-space:nowrap">${new Date(t.closedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`);
+          if (t.day !== dayOf(t.closedAt)) meta.push(`<span style="white-space:nowrap">for ${esc(formatDay(t.day))}</span>`);
+        } else if (t.due) meta.push(`<span class="${late ? 'due-late' : isToday ? 'due-today' : ''}" style="white-space:nowrap">${esc(formatDueLabel(t.due, t.time))}</span>`);
+        if (t.duration && !closed) meta.push(`<span style="white-space:nowrap">${esc(formatDuration(t.duration))}</span>`);
         if (t.repeat) meta.push(`<span class="meta-inline"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>${esc(t.repeat)}</span>`);
         if (subs.length) meta.push(`<span class="tabular" style="white-space:nowrap">${sDone}/${subs.length} steps</span>`);
         if (t.tags?.length) meta.push(t.tags.map(tg => `<span class="tag-pill">#${esc(tg)}</span>`).join(''));
-        const dot = !t.done && (t.priority === 'high' || t.priority === 'medium') ? `<span class="prio-dot ${t.priority}"></span>` : '';
+        const dot = isOpen(t) && (t.priority === 'high' || t.priority === 'medium') ? `<span class="prio-dot ${t.priority}"></span>` : '';
         return `
           <li data-task-id="${t.id}" class="task-row ${sel ? 'selected' : ''}">
-            <button type="button" data-toggle="${t.id}" class="check-hit" aria-label="${t.done ? 'Mark incomplete' : 'Mark complete'}">
-              <span class="check-circle ${pCls}">${t.done ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}</span>
+            <button type="button" ${closed ? 'data-switch' : 'data-finish'}="${t.id}" class="check-hit" ${closed ? `title="Change to ${t.status === 'done' ? 'not done' : 'done'}"` : ''} aria-label="${!closed ? 'Mark done' : t.status === 'done' ? 'Done. Change to not done' : 'Not done. Change to done'}">
+              <span class="check-circle ${pCls}">${!closed ? '' : t.status === 'done' ? CHECK_SVG : CROSS_SVG}</span>
             </button>
             <div class="task-main" data-open="${t.id}">
-              <div class="task-title-line"><span class="task-title ${t.done ? 'done' : ''}">${esc(t.title)}</span>${dot}</div>
+              <div class="task-title-line"><span class="task-title ${t.status === 'done' ? 'done' : ''}">${esc(t.title)}</span>${dot}</div>
               ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
             </div>
-            <div class="row-actions ${t.done ? 'always' : ''}">
-              ${!t.done ? `
+            <div class="row-actions ${closed ? 'always' : ''}">
+              ${!closed ? `
+                <button type="button" data-miss="${t.id}" class="row-act" title="Not done" aria-label="Not done">${CROSS_SVG}</button>
                 <button type="button" data-focus="${t.id}" class="row-act" title="Focus mode"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
                 <button type="button" data-snooze="${t.id}" class="row-act" title="Push to next day"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
               ` : `
-                <button type="button" data-toggle="${t.id}" class="row-act" title="Move back to active" aria-label="Move back to active"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+                <button type="button" data-reopen="${t.id}" class="row-act" title="Move back to active" aria-label="Move back to active"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
               `}
               <button type="button" data-delete="${t.id}" class="row-act danger" title="Delete" aria-label="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
             </div>
@@ -1899,17 +1993,22 @@
         const wrap = document.getElementById('task-list-wrap');
         const ovBar = document.getElementById('overdue-banner');
         const today = todayISO();
-        const ovCount = state.view === 'now' ? items.filter(i => !i.task.done && i.task.due && i.task.due < today).length : 0;
+        const ovCount = state.view === 'now' ? items.filter(i => isOpen(i.task) && i.task.due && i.task.due < today).length : 0;
         ovBar.classList.toggle('hidden', ovCount === 0);
         if (ovCount) document.getElementById('overdue-banner-text').textContent = `${ovCount} overdue task${ovCount === 1 ? '' : 's'}`;
+
+        const inHistory = state.view === 'history';
+        const filters = !inHistory ? '' : `<div class="history-filter">${[['all', 'All'], ['done', '✓ Done'], ['missed', '✕ Not done']].map(([v, l]) => `<button type="button" data-hist="${v}" aria-pressed="${state.historyFilter === v}" class="chip ${state.historyFilter === v ? 'chip-active' : 'chip-soft'}">${l}</button>`).join('')}</div>`;
+        const onFilter = () => wrap.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => { state.historyFilter = b.getAttribute('data-hist'); render(); }));
 
         if (!items.length) {
           const msg = state.searchQuery || state.activeTag ? ['No matching tasks', 'Try clearing your search or tag filter.']
             : state.view === 'now' ? ['Nothing urgent right now', 'Add a task above, or check Upcoming.']
             : state.view === 'upcoming' ? ['Clear horizon', 'Type a date like "tmr" or "next mon" to schedule ahead.']
-            : state.view === 'done' ? ['No completed tasks yet', 'Check one off to build momentum.']
+            : inHistory ? [state.historyFilter === 'missed' ? 'Nothing marked not done' : 'Nothing here yet', 'Swipe a task right when it is done, left when it is not.']
             : ['Your list is empty', 'Type anything above to get started.'];
-          wrap.innerHTML = `<div class="empty-state"><p>${msg[0]}</p><small>${msg[1]}</small></div>`;
+          wrap.innerHTML = `${filters}<div class="empty-state"><p>${msg[0]}</p><small>${msg[1]}</small></div>`;
+          onFilter();
           return;
         }
         if (state.view === 'upcoming') {
@@ -1919,14 +2018,20 @@
             const h = formatDueLabel(k, null), full = parseDateObj(k).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
             return `<div class="group-wrap"><div class="group-head"><h2>${esc(h)}</h2>${h !== full ? `<span>${esc(full)}</span>` : ''}</div><ul class="list-card">${arr.map(t => renderRow(t, state.selectedId === t.id)).join('')}</ul></div>`;
           }).join('');
+        } else if (inHistory) {
+          const groups = new Map();
+          for (const { task } of items) { const d = dayOf(task.closedAt); groups.set(d, [...(groups.get(d) || []), task]); }
+          wrap.innerHTML = filters + [...groups].map(([d, arr]) => `<div class="group-wrap"><div class="group-head"><h2>${esc(formatDay(d))}</h2></div><ul class="list-card">${arr.map(t => renderRow(t, state.selectedId === t.id)).join('')}</ul></div>`).join('');
+          onFilter();
         } else {
           wrap.innerHTML = `<ul class="list-card">${items.map(i => renderRow(i.task, state.selectedId === i.task.id)).join('')}</ul>${state.view === 'now' && state.timeWindow > 0 ? `<p class="list-note">Prioritized for a ${formatDuration(state.timeWindow)} window.</p>` : ''}`;
         }
 
-        wrap.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', e => {
-          e.stopPropagation();
-          toggleWithSlide(b.getAttribute('data-toggle'));
-        }));
+        const onRow = (attr, fn) => wrap.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); fn(b.getAttribute(attr)); }));
+        onRow('data-finish', id => actWithSlide(id, 'done'));
+        onRow('data-miss', id => actWithSlide(id, 'missed'));
+        onRow('data-reopen', id => actWithSlide(id, 'active'));
+        onRow('data-switch', switchResult);
         wrap.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.getAttribute('data-open'))));
         wrap.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openFocus(b.getAttribute('data-focus')); }));
         wrap.querySelectorAll('[data-snooze]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); snoozeTask(b.getAttribute('data-snooze')); }));
@@ -1946,10 +2051,74 @@
         if (val('d-sub-in')) (t.subtasks ||= []).push({ id: makeId(), text: val('d-sub-in'), done: false });
         saveTasks(); closeDetail(); render(); showToast('Saved', false);
       }
+      // ---------- Report for a repeating task ----------
+      // One result per day for the whole series; a day with both counts as done.
+      function seriesRecords(t) {
+        const days = new Map();
+        for (const x of tasks) if (x.seriesId === t.seriesId && !isOpen(x) && (!days.has(x.day) || x.status === 'done')) days.set(x.day, x);
+        return new Map([...days].sort(([a], [b]) => a < b ? -1 : 1));
+      }
+      function seriesStreaks(records, repeat) {
+        // Whether `b` is close enough to `a` that no turn in between went unrecorded.
+        const follows = (a, b) => repeat === 'weekly' ? diffDays(a, b) < 14 : repeat === 'monthly' ? b < addMonthsISO(a, 2) : b <= nextRecurrenceDate(a, repeat, a, a);
+        let run = 0, best = 0, last = null;
+        for (const [d, x] of records) {
+          run = x.status === 'missed' ? 0 : last && follows(last, d) ? run + 1 : 1;
+          best = Math.max(best, run); last = d;
+        }
+        return { current: last && follows(last, todayISO()) ? run : 0, best };
+      }
+      function renderReport(t) {
+        const today = todayISO(), records = seriesRecords(t), daily = t.repeat === 'daily' || t.repeat === 'weekdays';
+        const past = [...records].filter(([d]) => d <= today), from = addDaysISO(today, -29);
+        const counted = daily ? past.filter(([d]) => d >= from) : past.slice(-8);
+        const done = counted.filter(([, x]) => x.status === 'done').length;
+        const { current, best } = seriesStreaks(records, t.repeat);
+        const cell = (d, label) => {
+          const x = records.get(d), isToday = d === today, off = !x && (d > today || (t.repeat === 'weekdays' && isWeekend(d)));
+          const mark = x ? (x.status === 'done' ? '✓' : '✕') : isToday ? '○' : '·';
+          return `<button type="button" data-day="${d}" class="day tabular ${x ? x.status : ''} ${isToday ? 'today' : ''} ${off ? 'off' : ''}" ${off ? 'disabled' : ''} aria-label="${esc(formatDay(d))}: ${x ? RESULT[x.status] : 'No record'}">${label}<b aria-hidden="true">${mark}</b></button>`;
+        };
+        let body = '';
+        if (daily) {
+          const monday = addDaysISO(today, -((parseDateObj(today).getDay() + 6) % 7)), days = Array.from({ length: 35 }, (_, i) => addDaysISO(monday, i - 28));
+          body = `<div class="report-grid">${days.slice(0, 7).map(d => `<span>${parseDateObj(d).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>`).join('')}${days.map(d => cell(d, parseDateObj(d).getDate())).join('')}</div>`;
+        } else if (past.length) {
+          body = `<div class="report-list">${past.slice(-8).map(([d]) => cell(d, esc(parseDateObj(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })))).join('')}</div>`;
+        }
+        const unit = daily ? 'day' : 'time';
+        return `
+          <div class="report" id="d-report">
+            <div class="report-stats tabular">
+              <div><b id="rep-streak">${current}</b><span>${unit}${current === 1 ? '' : 's'} in a row</span></div>
+              <div><b id="rep-best">${best}</b><span>best</span></div>
+              <div><b id="rep-rate">${counted.length ? `${done} of ${counted.length}` : '–'}</b><span>done, ${daily ? 'last 30 days' : 'last 8 times'}</span></div>
+            </div>
+            ${body}
+            <p class="report-note">${daily || past.length ? `✓ Done &nbsp; ✕ Not done${daily ? ' &nbsp; · No record' : ''}<br>Tap a ${daily ? 'day' : 'date'} to change it.` : 'Nothing recorded yet.'}</p>
+          </div>`;
+      }
+      // Tapping a day switches its result. An empty day is filled in as done.
+      function tapReportDay(t, day) {
+        const record = seriesRecords(t).get(day);
+        if (record) switchResult(record.id);
+        else {
+          const open = tasks.find(x => x.seriesId === t.seriesId && isOpen(x) && x.due === day);
+          if (open) closeTask(open.id, 'done', { day });
+          else {
+            pushUndo(`added ${formatDay(day)}`, tasks);
+            const { nextId, ...copy } = JSON.parse(JSON.stringify(t));
+            tasks.push({ ...copy, id: makeId(), due: day, day, status: 'done', closedAt: Date.now(), createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) });
+            saveTasks(); showToast(`${formatDay(day)}: done`, true); render();
+          }
+        }
+        renderDetail();
+      }
+
       function renderDetail() {
         const t = tasks.find(x => x.id === state.detailId); if (!t) return closeDetail();
-        document.getElementById('detail-undo-btn').classList.toggle('hidden', !t.done);
-        document.getElementById('detail-focus-btn').classList.toggle('hidden', t.done);
+        document.getElementById('detail-undo-btn').classList.toggle('hidden', isOpen(t));
+        document.getElementById('detail-focus-btn').classList.toggle('hidden', !isOpen(t));
         const today = todayISO(), qd = [{l:'Today',v:today},{l:'Tomorrow',v:addDaysISO(today,1)},{l:'Next Mon',v:nextWeekdayISO(1)},{l:'No date',v:''}];
         const subs = t.subtasks || [], body = document.getElementById('detail-body');
         body.innerHTML = `
@@ -1957,6 +2126,11 @@
             <input id="d-title" class="d-title" type="text" value="${esc(t.title)}" />
             <textarea id="d-notes" class="d-notes" rows="2" placeholder="Add a short note or link…">${esc(t.notes || '')}</textarea>
           </div>
+          ${isOpen(t) ? '' : `<div>
+            <label class="field-label">Result for ${esc(formatDay(t.day))}</label>
+            <div class="seg-row">${Object.entries(RESULT).map(([v, l]) => `<button type="button" data-result="${v}" aria-pressed="${t.status === v}" class="seg-btn ${t.status !== v ? '' : v === 'done' ? 'active' : 'active-med'}">${v === 'done' ? '✓' : '✕'} ${l}</button>`).join('')}</div>
+          </div>`}
+          ${t.repeat && t.seriesId ? renderReport(t) : ''}
           <div>
             <label class="field-label">When</label>
             <div class="seg-row">${qd.map(q => `<button type="button" data-dd="${q.v}" class="seg-btn ${(t.due || '') === q.v ? 'active' : ''}">${q.l}</button>`).join('')}</div>
@@ -1999,14 +2173,18 @@
               <button type="submit" class="btn-ghost" style="color:var(--fg)">Add</button>
             </form>
           </div>`;
+        body.querySelectorAll('[data-result]').forEach(b => b.addEventListener('click', () => { if (t.status !== b.getAttribute('data-result')) { switchResult(t.id); renderDetail(); } }));
+        body.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => tapReportDay(t, b.getAttribute('data-day'))));
+        // Changing the date of a closed task also changes the day it counts for.
+        const syncDay = () => { if (!isOpen(t) && t.due) t.day = t.due; };
         body.querySelector('#d-title').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { t.title = v; saveTasks(); render(); } });
         body.querySelector('#d-notes').addEventListener('input', e => { t.notes = e.target.value; saveTasks(); });
-        body.querySelectorAll('[data-dd]').forEach(b => b.addEventListener('click', () => { t.due = b.getAttribute('data-dd') || null; if (!t.due) t.time = null; saveTasks(); renderDetail(); render(); }));
-        body.querySelector('#d-due').addEventListener('change', e => { t.due = e.target.value || null; saveTasks(); renderDetail(); render(); });
+        body.querySelectorAll('[data-dd]').forEach(b => b.addEventListener('click', () => { t.due = b.getAttribute('data-dd') || null; if (!t.due) t.time = null; syncDay(); saveTasks(); renderDetail(); render(); }));
+        body.querySelector('#d-due').addEventListener('change', e => { t.due = e.target.value || null; syncDay(); saveTasks(); renderDetail(); render(); });
         body.querySelector('#d-time').addEventListener('change', e => { t.time = e.target.value || null; if (t.time && !t.due) t.due = todayISO(); saveTasks(); renderDetail(); render(); });
         body.querySelectorAll('[data-dp]').forEach(b => b.addEventListener('click', () => { t.priority = b.getAttribute('data-dp'); saveTasks(); renderDetail(); render(); }));
         body.querySelectorAll('[data-dm]').forEach(b => b.addEventListener('click', () => { const v = +b.getAttribute('data-dm'); t.duration = t.duration === v ? null : v; saveTasks(); renderDetail(); render(); }));
-        body.querySelector('#d-rep').addEventListener('change', e => { t.repeat = e.target.value || null; if (t.repeat && !t.due) t.due = todayISO(); saveTasks(); renderDetail(); render(); });
+        body.querySelector('#d-rep').addEventListener('change', e => { t.repeat = e.target.value || null; if (t.repeat && !t.due) t.due = todayISO(); if (t.repeat) t.seriesId ||= makeId(); saveTasks(); renderDetail(); render(); });
         body.querySelector('#d-tags').addEventListener('change', e => { t.tags = parseTags(e.target.value); saveTasks(); render(); });
         body.querySelector('#d-suggest').addEventListener('click', () => {
           t.subtasks ||= []; const ex = new Set(t.subtasks.map(s => s.text.toLowerCase())); let n = 0;
@@ -2020,7 +2198,7 @@
 
       // ---------- Focus Mode ----------
       function openFocus(id) {
-        const t = tasks.find(x => x.id === id); if (!t || t.done) return;
+        const t = tasks.find(x => x.id === id); if (!t || !isOpen(t)) return;
         closeDetail(); state.focusId = id; stopTimer();
         const mins = t.duration || 25; state.focusTimer.totalSec = mins * 60; state.focusTimer.remainingSec = mins * 60;
         document.getElementById('focus-overlay').classList.remove('hidden'); startTimer();
@@ -2067,7 +2245,7 @@
             <button id="f-done" type="button" class="btn-primary">Done</button>
           </div>`;
         body.querySelector('#f-tog').addEventListener('click', toggleTimer);
-        body.querySelector('#f-done').addEventListener('click', () => { closeFocus(); toggleDone(t.id); });
+        body.querySelector('#f-done').addEventListener('click', () => { closeFocus(); closeTask(t.id, 'done'); });
         body.querySelectorAll('[data-fsub]').forEach(b => b.addEventListener('click', () => { const s = subs.find(x => x.id === b.getAttribute('data-fsub')); if (s) { s.done = !s.done; saveTasks(); renderFocus(); render(); } }));
       }
 
@@ -2101,7 +2279,7 @@
           state.theme = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
           applyTheme(state.theme); savePrefs();
         } else if (a === 'export-md') {
-          const md = tasks.filter(t => !t.done).map(t => {
+          const md = tasks.filter(t => isOpen(t)).map(t => {
             const m = []; if (t.due) m.push(formatDueLabel(t.due, t.time)); if (t.priority !== 'none') m.push(`!${t.priority}`); if (t.duration) m.push(formatDuration(t.duration)); (t.tags||[]).forEach(tg => m.push(`#${tg}`));
             return `- [ ] ${t.title}${m.length ? ` (${m.join(', ')})` : ''}`;
           }).join('\n') || '- All clear!';
@@ -2114,8 +2292,10 @@
         else if (a === 'shortcuts') document.getElementById('shortcuts-modal').classList.remove('hidden');
         else if (a === 'load-samples') { pushUndo('added sample tasks', tasks); tasks = [...createSampleTasks(), ...tasks]; saveTasks(); render(); showToast('Added sample tasks', true); }
         else if (a === 'clear-done') {
-          const n = tasks.filter(t => t.done).length; if (!n) return showToast('No completed tasks to clear', false);
-          pushUndo(`cleared ${n} completed`, tasks); tasks = tasks.filter(t => !t.done); saveTasks(); render(); showToast(`Cleared ${n} task${n === 1 ? '' : 's'}`, true);
+          // Records of repeating tasks stay, because their reports are built from them.
+          const gone = tasks.filter(t => !isOpen(t) && !t.repeat), n = gone.length, kept = tasks.some(t => !isOpen(t) && t.repeat);
+          if (!n) return showToast(kept ? 'Only repeating tasks left. Kept for their reports' : 'History is empty', false);
+          pushUndo(`cleared ${n} from history`, tasks); tasks = tasks.filter(t => !gone.includes(t)); saveTasks(); render(); showToast(`Cleared ${n}${kept ? '. Repeating tasks kept' : ''}`, true);
         }
       }));
       document.getElementById('import-file').addEventListener('change', e => {
@@ -2125,7 +2305,7 @@
           try {
             const arr = JSON.parse(String(r.result)); if (!Array.isArray(arr)) throw new Error();
             pushUndo('imported backup', tasks); const ids = new Set(tasks.map(x => x.id)); let n = 0;
-            for (const item of arr) if (item && typeof item.title === 'string') { tasks.push({ ...item, id: item.id && !ids.has(item.id) ? item.id : makeId() }); n++; }
+            for (const item of normalizeTasks(arr, tasks)) if (item && typeof item.title === 'string') { tasks.push({ ...item, id: item.id && !ids.has(item.id) ? item.id : makeId() }); n++; }
             saveTasks(); render(); showToast(`Imported ${n} tasks`, true);
           } catch { showToast('Could not read JSON backup', false); }
         };
@@ -2136,7 +2316,7 @@
       document.getElementById('detail-modal').addEventListener('click', closeDetail);
       document.querySelectorAll('[data-close="detail"]').forEach(el => el.addEventListener('click', closeDetail));
       document.getElementById('detail-save-btn').addEventListener('click', saveDetail);
-      document.getElementById('detail-undo-btn').addEventListener('click', () => { const id = state.detailId; closeDetail(); if (id) toggleDone(id); });
+      document.getElementById('detail-undo-btn').addEventListener('click', () => { const id = state.detailId; closeDetail(); if (id) reopenTask(id); });
       document.getElementById('detail-focus-btn').addEventListener('click', () => state.detailId && openFocus(state.detailId));
       document.getElementById('detail-delete-btn').addEventListener('click', () => state.detailId && deleteTask(state.detailId));
       document.getElementById('focus-close').addEventListener('click', closeFocus);
@@ -2167,7 +2347,8 @@
           state.selectedId = items[e.key.toLowerCase() === 'j' ? (idx < items.length - 1 ? idx + 1 : 0) : (idx > 0 ? idx - 1 : items.length - 1)].task.id;
           render(); document.querySelector(`[data-task-id="${state.selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
         } else if (e.key === 'Enter' && state.selectedId) { e.preventDefault(); openDetail(state.selectedId); }
-        else if (e.key === ' ' && state.selectedId) { e.preventDefault(); toggleWithSlide(state.selectedId); }
+        else if (e.key === ' ' && state.selectedId) { e.preventDefault(); const t = tasks.find(x => x.id === state.selectedId); if (t) actWithSlide(t.id, isOpen(t) ? 'done' : 'active'); }
+        else if (e.key.toLowerCase() === 'x' && !e.metaKey && !e.ctrlKey && state.selectedId) { const t = tasks.find(x => x.id === state.selectedId); if (t && isOpen(t)) actWithSlide(t.id, 'missed'); }
       });
 
       // ---------- Footer: Share & Install ----------
@@ -2206,12 +2387,35 @@
       document.getElementById('dlg-close')?.addEventListener('click', () => shareDialog?.close());
       shareDialog?.addEventListener('click', e => { if (e.target === shareDialog) shareDialog.close(); });
 
+      // ---------- Versions ----------
+      const versionsDialog = document.getElementById('versions-dialog');
+      document.getElementById('version').addEventListener('click', async () => {
+        const list = document.getElementById('versions-list');
+        list.innerHTML = '<p>Loading…</p>'; versionsDialog.showModal();
+        try {
+          const res = await fetch('./versions.json'); if (!res.ok) throw new Error();
+          list.innerHTML = (await res.json()).map(v => `
+            <h3>v${esc(v.version)}</h3>
+            <p>Released ${esc(new Date(v.released).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))}</p>
+            <p>By ${esc(v.contributors.join(', '))}</p>
+            <ul>${v.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`).join('');
+        } catch { list.innerHTML = '<p>Could not load the version list. Try again when you are online.</p>'; }
+      });
+      document.getElementById('versions-close').addEventListener('click', () => versionsDialog.close());
+      versionsDialog.addEventListener('click', e => { if (e.target === versionsDialog) versionsDialog.close(); });
+
+      // The browser offers installing only when it is possible. Also skip it inside the installed
+      // app, and where the browser can tell that the app is already on this device.
+      const isInstalled = async () => {
+        if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return true;
+        try { return (await navigator.getInstalledRelatedApps?.() || []).length > 0; } catch { return false; }
+      };
       let deferredInstall = null;
       const installBtn = document.getElementById('install-again');
       window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
         deferredInstall = e;
-        if (installBtn) installBtn.hidden = false;
+        isInstalled().then(yes => { if (installBtn) installBtn.hidden = yes || !deferredInstall; });
       });
       installBtn?.addEventListener('click', async () => {
         if (!deferredInstall) return;

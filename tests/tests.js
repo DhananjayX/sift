@@ -27,8 +27,11 @@ const iso = (days = 0) => {
   const d = new Date(); d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const make = (id, extra = {}) => ({ id, title: `Task ${id}`, notes: '', due: null, time: null, priority: 'none', duration: null, repeat: null, tags: [], subtasks: [], done: false, doneAt: null, createdAt: Date.now(), ...extra });
-const doneTask = (id, extra = {}) => make(id, { done: true, doneAt: Date.now(), ...extra });
+const make = (id, extra = {}) => ({ id, title: `Task ${id}`, notes: '', due: null, time: null, priority: 'none', duration: null, repeat: null, tags: [], subtasks: [], status: 'active', closedAt: null, createdAt: Date.now(), ...(extra.repeat && { seriesId: 's' }), ...extra });
+const closedTask = (id, status, extra = {}) => make(id, { status, closedAt: Date.now(), day: extra.due || iso(), ...extra });
+const doneTask = (id, extra) => closedTask(id, 'done', extra);
+const missedTask = (id, extra) => closedTask(id, 'missed', extra);
+const isDone = id => task(id).status === 'done', isActive = id => task(id).status === 'active';
 
 async function load(tasks, view = 'now') {
   localStorage.setItem(TASKS, JSON.stringify(tasks));
@@ -84,14 +87,14 @@ test('tabs show the right tasks, and overdue ranks first', async () => {
   eq(ids(), ['late', 'plain'], 'Now');
   tab('upcoming'); eq(ids(), ['later'], 'Upcoming');
   tab('all'); eq(ids().sort(), ['late', 'later', 'plain'], 'All');
-  tab('done'); eq(ids(), ['old'], 'Done');
+  tab('history'); eq(ids(), ['old'], 'History');
 });
 
 // ---------- Completing with a slide ----------
 test('the check circle saves at once and slides the row out', async () => {
   await load([make('a'), make('b')]);
   row('a').querySelector('.check-hit').click();
-  ok(task('a').done, 'not saved immediately');
+  ok(isDone('a'), 'not saved immediately');
   ok(row('a')?.classList.contains('leaving'), 'row vanished without sliding');
   ok(row('a').getAnimations().length > 0, 'no animation');
   await until(() => !row('a'), 'row removed');
@@ -102,7 +105,7 @@ test('a double tap completes only once', async () => {
   const check = row('a').querySelector('.check-hit');
   check.click(); check.click();
   await until(() => !row('a'), 'row removed');
-  ok(task('a').done, 'second tap reopened it');
+  ok(isDone('a'), 'second tap reopened it');
   eq(stored().length, 2, 'task count');
 });
 test('two tasks completed quickly both go', async () => {
@@ -110,14 +113,14 @@ test('two tasks completed quickly both go', async () => {
   row('a').querySelector('.check-hit').click(); await sleep(100);
   row('b').querySelector('.check-hit').click();
   await until(() => !row('a') && !row('b'), 'rows removed');
-  ok(row('c') && !task('c').done, 'third task affected');
+  ok(row('c') && isActive('c'), 'third task affected');
 });
 test('undo during the slide brings the task back', async () => {
   await load([make('a')]);
   row('a').querySelector('.check-hit').click();
   $('#toast-undo').click();
   await sleep(900);
-  ok(!task('a').done && row('a') && !row('a').classList.contains('leaving'), 'task not restored');
+  ok(isActive('a') && row('a') && !row('a').classList.contains('leaving'), 'task not restored');
 });
 
 // ---------- Swipe ----------
@@ -126,35 +129,33 @@ test('swipe right completes an active task without opening it', async () => {
   swipe('a', 150);
   row('a').querySelector('.task-main').click();
   ok(!shown('#detail-modal'), 'details opened');
-  ok(task('a').done, 'not completed');
+  ok(isDone('a'), 'not completed');
   await until(() => !row('a'), 'row removed');
 });
-test('swipe left in Done makes the task active', async () => {
-  await load([doneTask('a')], 'done');
+test('swipe left in History makes the task active', async () => {
+  await load([doneTask('a')], 'history');
   swipe('a', -150);
-  ok(!task('a').done, 'still done');
+  ok(isActive('a'), 'still done');
   await until(() => !row('a'), 'row removed');
   tab('now'); ok(row('a'), 'not in Now');
 });
-test('short, wrong-way, vertical, cancelled and mouse drags do nothing', async () => {
+test('short, vertical, cancelled and mouse drags do nothing', async () => {
   await load([make('a')]);
-  swipe('a', 40); swipe('a', -150); swipe('a', 30, { dy: 200 });
+  swipe('a', 40); swipe('a', -40); swipe('a', 30, { dy: 200 });
   swipe('a', 150, { end: 'pointercancel' }); swipe('a', 150, { pointerType: 'mouse' });
-  ok(!task('a').done, 'task was completed');
+  ok(isActive('a'), 'task was completed');
   await sleep(250);
-  ok(!/to-done|swiping/.test(row('a').className) && !row('a').style.transform, 'row did not settle back');
-  tab('all'); await load([doneTask('b')], 'done');
-  swipe('b', 150); ok(task('b').done, 'right swipe changed a done task');
+  ok(!/swiping/.test(row('a').className) && !row('a').dataset.act && !row('a').style.transform, 'row did not settle back');
 });
 
-// ---------- Done tab ----------
-test('Done rows show revert and delete, and no focus', async () => {
-  await load([doneTask('a'), doneTask('b')], 'done');
-  ok(shown('[data-task-id="a"] .row-act[data-toggle]'), 'revert not visible on a phone-width screen');
+// ---------- History ----------
+test('History rows show revert and delete, and no focus', async () => {
+  await load([doneTask('a'), doneTask('b')], 'history');
+  ok(shown('[data-task-id="a"] .row-act[data-reopen]'), 'revert not visible on a phone-width screen');
   ok(shown('[data-task-id="a"] [data-delete]'), 'delete not visible');
   ok(!row('a').querySelector('[data-focus]'), 'focus is offered');
-  row('a').querySelector('.row-act[data-toggle]').click();
-  ok(!task('a').done, 'revert did not reopen');
+  row('a').querySelector('.row-act[data-reopen]').click();
+  ok(isActive('a'), 'revert did not reopen');
   await until(() => !row('a'), 'row removed');
   row('b').querySelector('[data-delete]').click();
   ok(!task('b'), 'not deleted');
@@ -163,26 +164,148 @@ test('Done rows show revert and delete, and no focus', async () => {
 test('reverting a repeating task takes back its untouched next copy', async () => {
   await load([make('a', { repeat: 'daily', due: iso() })]);
   row('a').querySelector('.check-hit').click();
-  eq(stored().length, 2, 'after completing'); tab('done');
-  row('a').querySelector('.row-act[data-toggle]').click();
+  eq(stored().length, 2, 'after completing'); tab('history');
+  row('a').querySelector('.row-act[data-reopen]').click();
   eq(stored().map(t => t.id), ['a'], 'after reverting');
 });
 test('reverting a repeating task keeps an edited next copy', async () => {
   await load([make('a', { repeat: 'daily', due: iso() })]);
   row('a').querySelector('.check-hit').click();
   const list = stored(); list.find(t => t.id !== 'a').notes = 'mine';
-  await load(list, 'done');
-  row('a').querySelector('.row-act[data-toggle]').click();
+  await load(list, 'history');
+  row('a').querySelector('.row-act[data-reopen]').click();
   eq(stored().length, 2, 'task count');
+});
+
+// ---------- Not done ----------
+test('swipe left removes a task as not done', async () => {
+  await load([make('a')]);
+  swipe('a', -150);
+  eq(task('a').status, 'missed'); eq(row('a').dataset.act, 'missed');
+  await until(() => !row('a'), 'row removed');
+  tab('history'); ok(row('a').textContent.includes('Not done'), 'not labelled');
+  ok(!row('a').querySelector('.task-title.done'), 'crossed out like a done task');
+});
+test('X marks the selected task not done, and undo brings it back', async () => {
+  await load([make('a')]);
+  key('j'); key('x'); eq(task('a').status, 'missed');
+  key('z', { ctrlKey: true }); ok(isActive('a'), 'not restored');
+});
+test('swipe right in History deletes, and undo restores', async () => {
+  await load([missedTask('a')], 'history');
+  swipe('a', 150); ok(!task('a'), 'not deleted');
+  $('#toast-undo').click(); eq(task('a').status, 'missed');
+});
+test('tapping the mark in History switches the result', async () => {
+  await load([doneTask('a')], 'history');
+  row('a').querySelector('.check-hit').click(); eq(task('a').status, 'missed');
+  row('a').querySelector('.check-hit').click(); eq(task('a').status, 'done');
+});
+test('History filters show done, not done or both', async () => {
+  await load([doneTask('a'), missedTask('b')], 'history');
+  const ids = () => $$('[data-task-id]').map(li => li.dataset.taskId).sort();
+  eq(ids(), ['a', 'b']);
+  $('[data-hist="done"]').click(); eq(ids(), ['a']);
+  $('[data-hist="missed"]').click(); eq(ids(), ['b']);
+  row('b').querySelector('.check-hit').click(); eq(ids(), []);
+  $('[data-hist="all"]').click(); eq(ids(), ['a', 'b']);
+});
+test('not doing yesterday\'s daily task counts for yesterday and leaves today', async () => {
+  await load([make('a', { repeat: 'daily', due: iso(-1) })]);
+  swipe('a', -150);
+  const next = stored().find(t => t.id !== 'a');
+  eq([task('a').day, next.due, next.status, next.seriesId], [iso(-1), iso(), 'active', 's']);
+});
+test('doing an overdue daily task counts for today', async () => {
+  await load([make('a', { repeat: 'daily', due: iso(-3) })]);
+  swipe('a', 150);
+  eq([task('a').day, stored().find(t => t.id !== 'a').due], [iso(), iso(1)]);
+});
+test('a weekly task finished late keeps its weekday', async () => {
+  await load([make('a', { repeat: 'weekly', due: iso(-2) })]);
+  swipe('a', 150); eq(stored().find(t => t.id !== 'a').due, iso(5));
+});
+test('clearing History keeps repeating records', async () => {
+  await load([make('open'), doneTask('once'), missedTask('rep', { repeat: 'daily' })], 'history');
+  $('[data-action="clear-done"]').click();
+  eq(stored().map(t => t.id).sort(), ['open', 'rep']);
+});
+
+// ---------- Report ----------
+const day = d => $(`[data-day="${iso(d)}"]`);
+const report = () => ['streak', 'best', 'rate'].map(k => $(`#rep-${k}`).textContent);
+const rep = (id, d, status = 'done', extra = {}) => closedTask(id, status, { repeat: 'daily', due: iso(d), ...extra });
+test('the report shows streak, best and rate', async () => {
+  await load([make('now', { repeat: 'daily', due: iso() }), rep('a', -1), rep('b', -2), rep('c', -3, 'missed'), rep('d', -4), rep('e', -5), rep('f', -6), rep('g', -8), rep('other', -7, 'missed', { seriesId: 'x' })]);
+  row('now').querySelector('.task-main').click();
+  eq(report(), ['2', '3', '6 of 7']);
+  ok(day(-3).classList.contains('missed') && day(-1).classList.contains('done'), 'wrong marks');
+  ok(!/done|missed/.test(day(-7).className), 'another task or an empty day was counted');
+});
+test('tapping days corrects, fills in and finishes today', async () => {
+  await load([make('now', { repeat: 'daily', due: iso() }), rep('a', -1, 'missed')]);
+  row('now').querySelector('.task-main').click();
+  eq(report(), ['0', '0', '0 of 1']);
+  day(-1).click(); eq(task('a').status, 'done');
+  day(-2).click(); eq(report(), ['2', '2', '2 of 2']);
+  eq(stored().length, 3); day(0).click();
+  ok(isDone('now'), 'today not finished'); eq(report(), ['3', '3', '3 of 3']);
+  eq(stored().filter(t => t.status === 'active').map(t => t.due), [iso(1)], 'next copy');
+  $('#toast-undo').click(); ok(isActive('now'), 'not undone'); eq(report(), ['2', '2', '2 of 2'], 'after undo');
+});
+test('weekly tasks list their dates, one-time tasks have no report', async () => {
+  const w = { repeat: 'weekly' };
+  await load([make('w', { ...w, due: iso() }), rep('a', -7, 'done', w), rep('b', -14, 'done', w), rep('c', -35, 'done', w), make('once')]);
+  row('w').querySelector('.task-main').click();
+  eq(report(), ['2', '2', '3 of 3']); eq($$('[data-day]').length, 3);
+  $('#detail-save-btn').click(); row('once').querySelector('.task-main').click();
+  ok(!$('#d-report'), 'one-time task has a report');
+});
+test('a task made repeating gets a report', async () => {
+  await load([make('a')]);
+  row('a').querySelector('.task-main').click();
+  $('#d-rep').value = 'daily'; $('#d-rep').dispatchEvent(new win.Event('change'));
+  ok($('#d-report') && task('a').seriesId, 'no report');
+});
+
+// ---------- Data from 1.0 ----------
+test('tasks saved by 1.0 load, and old repeats join one report', async () => {
+  const old = (id, done, extra) => { const { status, closedAt, seriesId, ...t } = make(id, { title: 'Walk', repeat: 'daily', ...extra }); return { ...t, done, doneAt: done ? Date.now() - 86400000 : null }; };
+  await load([old('a', false, { due: iso() }), old('b', true, { due: iso(-1) }), old('c', true, { title: 'Once', repeat: null })], 'done');
+  ok(row('b') && row('c') && !row('a'), 'wrong tasks in History');
+  const [a, b, c] = ['a', 'b', 'c'].map(task);
+  eq([a.status, b.status, b.day, c.status], ['active', 'done', iso(-1), 'done']);
+  ok(a.seriesId && a.seriesId === b.seriesId && !c.seriesId, 'series not linked');
+  ok(!('done' in a) && !('doneAt' in b), 'old fields left behind');
+});
+
+// ---------- Versions and install ----------
+test('the version list opens and matches the footer', async () => {
+  await load([]);
+  const list = await (await fetch('../versions.json')).json();
+  eq($('#version').textContent, `v${list[0].version}`);
+  for (const v of list) ok(!isNaN(Date.parse(v.released)) && v.changes.length && v.contributors.length, `incomplete entry ${v.version}`);
+  $('#version').click();
+  await until(() => $$('#versions-list h3').length === list.length, 'versions listed');
+});
+test('Install shows only when offered and not already installed', async () => {
+  await load([]);
+  ok(!shown('#install-again'), 'shown without an offer');
+  let installed = [{}]; win.navigator.getInstalledRelatedApps = async () => installed;
+  win.dispatchEvent(new win.Event('beforeinstallprompt')); await sleep(50);
+  ok(!shown('#install-again'), 'shown although installed');
+  installed = []; win.dispatchEvent(new win.Event('beforeinstallprompt')); await sleep(50);
+  ok(shown('#install-again'), 'not shown when offered');
+  win.dispatchEvent(new win.Event('appinstalled')); ok(!shown('#install-again'), 'still shown after installing');
 });
 
 // ---------- Details ----------
 test('details of a done task offer Undo, not Focus', async () => {
-  await load([doneTask('a')], 'done');
+  await load([doneTask('a')], 'history');
   row('a').querySelector('.task-main').click();
   ok(shown('#detail-undo-btn'), 'no Undo'); ok(!shown('#detail-focus-btn'), 'Focus shown');
   $('#detail-undo-btn').click();
-  ok(!task('a').done && !shown('#detail-modal'), 'not reopened and closed');
+  ok(isActive('a') && !shown('#detail-modal'), 'not reopened and closed');
 });
 test('details of an active task offer Focus, not Undo', async () => {
   await load([make('a')]);
@@ -226,7 +349,7 @@ test('Done in focus completes the task and returns to the list', async () => {
   await load([make('a'), make('b')]);
   $$('[data-focus]').find(b => b.dataset.focus === 'a').click();
   $('#f-done').click();
-  ok(task('a').done && !task('b').done, 'wrong task completed');
+  ok(isDone('a') && isActive('b'), 'wrong task completed');
   ok(!shown('#focus-overlay'), 'focus still open');
 });
 
@@ -234,7 +357,7 @@ test('Done in focus completes the task and returns to the list', async () => {
 test('Ctrl+Z restores a completed task', async () => {
   await load([make('a')]);
   row('a').querySelector('.check-hit').click(); key('z', { ctrlKey: true });
-  ok(!task('a').done, 'still done');
+  ok(isActive('a'), 'still done');
 });
 
 (async () => {

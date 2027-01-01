@@ -4,7 +4,7 @@ A calm, super-simple, offline-first task manager built as a single-page Progress
 
 ## Features
 - **Live natural-language capture** — type `Call Sam tmr 3pm !high #work 15m`, `daily`, `weekdays`, `in 3 days`, or paste multiple lines at once.
-- **Smart "Up next" pick** — ranks tasks automatically by overdue status, due time, priority, and partially completed steps, with **Any / 15m / 30m / 1h** time-window matching.
+- **Smart "Up next" pick** — ranks tasks automatically by overdue status, due time, priority, and partially completed steps.
 - **One-tap breakdown** — tap any task and hit **Break it down** to generate bite-sized steps.
 - **Focus mode** — one task, one countdown and its steps. Starts right away (`Space` pauses/resumes).
 - **Done or not done** — swipe a task right when it is done, left when it is not. Both move it to **History**, where a right swipe deletes it and a left swipe makes it active again.

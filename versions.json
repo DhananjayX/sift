@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.1.1",
+    "released": "2027-01-01T13:51:27-05:00",
+    "changes": [
+      "Save is at the top of the task details, so it is always in reach",
+      "Task details are simpler: no Focus button, and Delete is a small link at the bottom",
+      "Up next has an Edit button instead of the time filter"
+    ],
+    "contributors": ["Dhananjay Kulkarni (DhananjayX)", "Claude (AI assistant)"]
+  },
+  {
     "version": "1.1.0",
     "released": "2027-01-01T13:27:33-05:00",
     "changes": [

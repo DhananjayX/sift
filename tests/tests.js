@@ -300,17 +300,31 @@ test('Install shows only when offered and not already installed', async () => {
 });
 
 // ---------- Details ----------
-test('details of a done task offer Undo, not Focus', async () => {
+test('details of a done task offer Undo', async () => {
   await load([doneTask('a')], 'history');
   row('a').querySelector('.task-main').click();
-  ok(shown('#detail-undo-btn'), 'no Undo'); ok(!shown('#detail-focus-btn'), 'Focus shown');
+  ok(shown('#detail-undo-btn'), 'no Undo');
   $('#detail-undo-btn').click();
   ok(isActive('a') && !shown('#detail-modal'), 'not reopened and closed');
 });
-test('details of an active task offer Focus, not Undo', async () => {
+test('details of an active task keep Save in view and offer no Undo', async () => {
   await load([make('a')]);
   row('a').querySelector('.task-main').click();
-  ok(shown('#detail-focus-btn'), 'no Focus'); ok(!shown('#detail-undo-btn'), 'Undo shown');
+  ok(!shown('#detail-undo-btn'), 'Undo shown');
+  const sheet = $('.sheet'); sheet.scrollTop = sheet.scrollHeight;
+  const save = $('#detail-save-btn').getBoundingClientRect(), box = sheet.getBoundingClientRect();
+  ok(save.top >= box.top && save.bottom < box.top + 80, 'Save scrolled away');
+});
+test('Delete in the details removes the task and can be undone', async () => {
+  await load([make('a')]);
+  row('a').querySelector('.task-main').click(); $('#detail-delete-btn').click();
+  ok(!task('a') && !shown('#detail-modal'), 'not deleted and closed');
+  $('#toast-undo').click(); ok(task('a'), 'not restored');
+});
+test('Edit in Up next opens that task', async () => {
+  await load([make('a'), make('b', { priority: 'high' })]);
+  $('[data-edit]').click();
+  ok(shown('#detail-modal'), 'not opened'); eq($('#d-title').value, 'Task b');
 });
 test('Save keeps everything typed, including an unadded step, and closes', async () => {
   await load([make('a')]);

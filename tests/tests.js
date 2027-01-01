@@ -315,6 +315,21 @@ test('linking a repeating task links all of it, and the next copy stays linked',
   row('a').querySelector('.check-hit').click();
   eq(stored().map(t => t.goalId), ['g', 'g', 'g']);
 });
+test('a task becomes a goal with its steps as tasks, and undo brings it back', async () => {
+  await load([make('a', { notes: 'For work', due: iso(60), tags: ['work'], subtasks: [{ id: '1', text: 'Pick course', done: true }, { id: '2', text: 'Book exam', done: false }] })], 'upcoming');
+  row('a').querySelector('.task-main').click(); $('#d-make-goal').click();
+  const g = goals()[0];
+  eq([g.title, g.why, g.due], ['Task a', 'For work\nAlready done: Pick course', iso(60)]);
+  eq(stored().map(t => [t.title, t.goalId, t.tags]), [['Book exam', g.id, ['work']]]);
+  ok(shown('#goal-modal') && !shown('#detail-modal'), 'goal not opened');
+  $('#toast-undo').click();
+  eq([goals().length, stored().map(t => t.id)], [0, ['a']]); ok(!shown('#goal-modal'), 'goal still open');
+});
+test('a repeating task made a goal stays as its habit, with its records', async () => {
+  await load([make('a', { repeat: 'daily', due: iso() }), closedTask('b', 'done', { repeat: 'daily', seriesId: 's', due: iso(-1) })]);
+  row('a').querySelector('.task-main').click(); $('#d-make-goal').click();
+  const g = goals()[0]; eq(stored().map(t => [t.id, t.goalId]), [['a', g.id], ['b', g.id]]);
+});
 test('an achieved goal moves to History and can come back', async () => {
   await load([], 'goals', [goal('a'), goal('b')]);
   card('a').click(); $('[data-gs="achieved"]').click();

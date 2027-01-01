@@ -1226,7 +1226,7 @@
       </div>
       <div class="footer-end">
         <p>© 2026 DhananjayX</p>
-        <button id="version" type="button" title="What's new">v1.2.0</button>
+        <button id="version" type="button" title="What's new">v1.2.1</button>
       </div>
     </div>
   </footer>
@@ -2053,6 +2053,21 @@
         pushUndo('added step');
         tasks.unshift({ ...taskFromText(text), goalId: g.id }); saveTasks();
       }
+      // Turns a task into a goal. Its open steps become tasks of the goal. A repeating task stays, as the goal's habit.
+      function makeGoal(id) {
+        const t = tasks.find(x => x.id === id); if (!t || !isOpen(t)) return;
+        pushUndo(`made "${t.title}" a goal`);
+        const subs = t.subtasks || [], doneSteps = subs.filter(s => s.done).map(s => s.text);
+        const g = { id: makeId(), title: t.title, why: t.notes || '', due: t.repeat ? null : t.due, status: 'active', closedAt: null, createdAt: Date.now() };
+        goals.push(g);
+        if (t.repeat) tasks.forEach(x => { if (x === t || (t.seriesId && x.seriesId === t.seriesId)) x.goalId = g.id; });
+        else {
+          if (doneSteps.length) g.why = [g.why, `Already done: ${doneSteps.join(', ')}`].filter(Boolean).join('\n');
+          const steps = subs.filter(s => !s.done).map((s, i) => ({ id: makeId(), title: s.text, notes: '', due: null, time: null, priority: 'none', duration: null, repeat: null, tags: [...(t.tags || [])], subtasks: [], status: 'active', closedAt: null, createdAt: Date.now() + i, goalId: g.id }));
+          tasks = [...steps, ...tasks.filter(x => x !== t)];
+        }
+        saveGoals(); saveTasks(); closeDetail(); render(); openGoal(g.id); showToast(`"${g.title}" is now a goal`, true);
+      }
       // Like task details, fields save as you edit. This also picks up a step still being typed.
       function saveGoal() {
         const g = currentGoal(); if (!g) return closeGoal();
@@ -2282,9 +2297,10 @@
               <input id="d-tags" type="text" class="ctrl" value="${esc((t.tags||[]).join(', '))}" placeholder="work, errands" />
             </div>
           </div>
-          ${goals.length ? `<div>
+          ${goals.length || isOpen(t) ? `<div>
             <label class="field-label" for="d-goal">Goal</label>
-            <select id="d-goal" class="ctrl"><option value="">None</option>${goals.filter(g => isOpen(g) || g.id === t.goalId).map(g => `<option value="${g.id}" ${g.id === t.goalId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
+            ${goals.length ? `<select id="d-goal" class="ctrl" style="margin-bottom:8px"><option value="">None</option>${goals.filter(g => isOpen(g) || g.id === t.goalId).map(g => `<option value="${g.id}" ${g.id === t.goalId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>` : ''}
+            ${isOpen(t) ? `<button id="d-make-goal" type="button" class="seg-btn" style="display:inline-flex;align-items:center;gap:6px">${GOAL_SVG} Make this a goal</button>` : ''}
           </div>` : ''}
           <div style="border-top:1px solid var(--divider);padding-top:16px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -2312,6 +2328,7 @@
         body.querySelectorAll('[data-dp]').forEach(b => b.addEventListener('click', () => { t.priority = b.getAttribute('data-dp'); saveTasks(); renderDetail(); render(); }));
         body.querySelectorAll('[data-dm]').forEach(b => b.addEventListener('click', () => { const v = +b.getAttribute('data-dm'); t.duration = t.duration === v ? null : v; saveTasks(); renderDetail(); render(); }));
         body.querySelector('#d-rep').addEventListener('change', e => { t.repeat = e.target.value || null; if (t.repeat && !t.due) t.due = todayISO(); if (t.repeat) t.seriesId ||= makeId(); saveTasks(); renderDetail(); render(); });
+        body.querySelector('#d-make-goal')?.addEventListener('click', () => makeGoal(t.id));
         // Every copy of a repeating task belongs to the same goal.
         body.querySelector('#d-goal')?.addEventListener('change', e => {
           for (const x of tasks) if (x === t || (t.seriesId && x.seriesId === t.seriesId)) { if (e.target.value) x.goalId = e.target.value; else delete x.goalId; }

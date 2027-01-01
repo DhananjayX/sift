@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.2.0",
+    "released": "2027-01-01T14:22:39-05:00",
+    "changes": [
+      "New Goals tab for long-term goals, with a target date, a reason and linked tasks",
+      "Each goal shows its next step and what you did this week, and can be marked achieved or let go",
+      "The All tab is gone: Now and Upcoming cover every open task",
+      "History uses green for done and soft red for not done, with nothing crossed out",
+      "Tasks show a faint tick, so it is clear that tapping it means done",
+      "Upcoming no longer repeats the day on each task",
+      "Rounder Edit button, and no more scrollbar in the add box",
+      "Backups include goals"
+    ],
+    "contributors": ["Dhananjay Kulkarni (DhananjayX)", "Claude (AI assistant)"]
+  },
+  {
     "version": "1.1.1",
     "released": "2027-01-01T13:51:27-05:00",
     "changes": [

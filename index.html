@@ -33,6 +33,8 @@
       --warning-soft: rgba(180, 83, 9, 0.12);
       --success: #15803d;
       --success-soft: rgba(21, 128, 61, 0.11);
+      --missed: #b4534d;
+      --missed-soft: rgba(196, 84, 77, 0.12);
       --hover: rgba(24, 24, 22, 0.04);
       --soft: rgba(24, 24, 22, 0.06);
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
@@ -63,6 +65,8 @@
         --warning-soft: rgba(251, 191, 36, 0.14);
         --success: #4ade80;
         --success-soft: rgba(74, 222, 128, 0.14);
+        --missed: #e5a09a;
+        --missed-soft: rgba(229, 160, 154, 0.14);
         --hover: rgba(255, 255, 255, 0.045);
         --soft: rgba(255, 255, 255, 0.075);
         --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
@@ -90,6 +94,8 @@
       --warning-soft: rgba(251, 191, 36, 0.14);
       --success: #4ade80;
       --success-soft: rgba(74, 222, 128, 0.14);
+      --missed: #e5a09a;
+      --missed-soft: rgba(229, 160, 154, 0.14);
       --hover: rgba(255, 255, 255, 0.045);
       --soft: rgba(255, 255, 255, 0.075);
       --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
@@ -222,6 +228,7 @@
       transition: background 0.15s ease, color 0.15s ease;
     }
     .icon-btn:hover { background: var(--hover); color: var(--fg); }
+    .edit-btn, .edit-btn:hover { width: 32px; height: 32px; margin: -4px 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
 
     /* Popover menu */
     .menu-wrap { position: relative; }
@@ -289,6 +296,7 @@
       background: transparent;
       border: 0;
       resize: none;
+      overflow-y: hidden; /* autoResize turns scrolling on only for very long text */
       font-size: 16px; /* Prevents iOS auto-zoom on focus */
       line-height: 1.45;
       color: var(--fg);
@@ -564,7 +572,7 @@
     .task-row::before { right: 100%; justify-content: flex-end; }
     .task-row::after { left: 100%; }
     .task-row[data-act="done"]::before { display: flex; content: '✓ Done'; background: var(--success-soft); color: var(--success); }
-    .task-row[data-act="missed"]::after { display: flex; content: '✕ Not done'; background: var(--warning-soft); color: var(--warning); }
+    .task-row[data-act="missed"]::after { display: flex; content: '✕ Not done'; background: var(--missed-soft); color: var(--missed); }
     .task-row[data-act="delete"]::before { display: flex; content: 'Delete'; background: var(--error-soft); color: var(--error); }
     .task-row[data-act="active"]::after { display: flex; content: '↩ Active'; background: var(--primary-soft); color: var(--primary); }
 
@@ -587,16 +595,13 @@
       justify-content: center;
       transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, background 0.14s ease;
     }
-    .check-hit:hover .check-circle { border-color: var(--primary); background: var(--primary-soft); }
+    .check-circle { color: var(--placeholder); }
+    .check-hit:hover .check-circle { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
     .check-hit:active .check-circle { transform: scale(0.84); }
     .check-circle.prio-high { border-color: var(--error); }
     .check-circle.prio-medium { border-color: var(--warning); }
-    .check-circle.done {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-fg);
-    }
-    .check-circle.missed { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+    .check-circle.done { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+    .check-circle.missed { background: var(--missed-soft); border-color: var(--missed); color: var(--missed); }
 
     .task-main { flex: 1; min-width: 0; }
     .task-title-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
@@ -606,7 +611,8 @@
       color: var(--fg);
       word-break: break-word;
     }
-    .task-title.done { text-decoration: line-through; color: var(--muted); }
+    .task-title.done { color: var(--success); }
+    .task-title.missed { color: var(--missed); }
     .prio-dot {
       width: 7px;
       height: 7px;
@@ -627,7 +633,25 @@
     }
     .result { font-weight: 600; white-space: nowrap; }
     .result.done { color: var(--success); }
-    .result.missed { color: var(--warning); }
+    .result.missed { color: var(--missed); }
+    .goal-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 180px; color: var(--primary); }
+    .goal-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .goal-pill svg { flex-shrink: 0; }
+    .goal-card { display: flex; gap: 12px; padding: 14px; cursor: pointer; border-bottom: 1px solid var(--divider); }
+    .goal-card:last-child { border-bottom: 0; }
+    .goal-card > svg { flex-shrink: 0; margin-top: 2px; color: var(--primary); }
+    .goal-card.done > svg { color: var(--success); }
+    .goal-card.missed > svg { color: var(--missed); }
+    .goal-info { flex: 1; min-width: 0; }
+    .goal-info h2 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .goal-info p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+    .goal-info .goal-none { color: var(--warning); font-weight: 500; }
+    .goal-info .due-late { color: var(--error); }
+    .goal-card.done h2 { color: var(--success); }
+    .goal-card.missed h2 { color: var(--missed); }
+    .goal-info .chip { margin-top: 8px; }
+    .goal-step { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: var(--soft); font-size: 13px; }
+    .goal-step small { color: var(--muted); font-size: 12px; flex-shrink: 0; }
     .history-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .due-late { color: var(--error); font-weight: 500; }
     .due-today { color: var(--primary); font-weight: 500; }
@@ -766,6 +790,8 @@
     .seg-btn.active { background: var(--primary); color: var(--primary-fg); font-weight: 600; }
     .seg-btn.active-high { background: var(--error-soft); color: var(--error); font-weight: 600; box-shadow: inset 0 0 0 1px var(--error); }
     .seg-btn.active-med { background: var(--warning-soft); color: var(--warning); font-weight: 600; box-shadow: inset 0 0 0 1px var(--warning); }
+    .seg-btn.res-done { background: var(--success-soft); color: var(--success); font-weight: 600; box-shadow: inset 0 0 0 1px var(--success); }
+    .seg-btn.res-missed { background: var(--missed-soft); color: var(--missed); font-weight: 600; box-shadow: inset 0 0 0 1px var(--missed); }
     .ctrl {
       width: 100%;
       background: var(--bg);
@@ -801,7 +827,7 @@
     }
     .day b { display: block; font-size: 14px; }
     .day.done { background: var(--success-soft); color: var(--success); }
-    .day.missed { background: var(--warning-soft); color: var(--warning); }
+    .day.missed { background: var(--missed-soft); color: var(--missed); }
     .day.today { border-color: var(--primary); }
     .day:disabled { cursor: default; }
     .day.off { background: none; opacity: 0.55; }
@@ -1147,12 +1173,12 @@
           <span class="plus-badge" aria-hidden="true">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </span>
-          <textarea id="task-input" class="add-input" rows="1" placeholder="Add a task… e.g. Call Sam tmr 3pm !high #work 15m" aria-label="Add a task"></textarea>
+          <textarea id="task-input" class="add-input" rows="1" placeholder="Add a task… e.g. Call Sam tmr" aria-label="Add a task"></textarea>
           <button id="add-submit" type="submit" class="btn-primary hidden">Add</button>
         </div>
         <div id="parse-preview" class="preview-bar hidden"></div>
       </form>
-      <div class="syntax-hint">
+      <div id="syntax-hint" class="syntax-hint">
         <span>Try <code>tmr 3pm</code>, <code>!high</code>, <code>15m</code>, <code>#tag</code>, <code>daily</code>, or paste multiple lines.</span>
         <span>Press <kbd>N</kbd></span>
       </div>
@@ -1200,7 +1226,7 @@
       </div>
       <div class="footer-end">
         <p>© 2026 DhananjayX</p>
-        <button id="version" type="button" title="What's new">v1.1.1</button>
+        <button id="version" type="button" title="What's new">v1.2.0</button>
       </div>
     </div>
   </footer>
@@ -1243,6 +1269,24 @@
       </div>
       <div id="detail-body" class="sheet-body"></div>
       <div class="sheet-foot"><button id="detail-delete-btn" type="button" class="btn-ghost">Delete task</button></div>
+    </div>
+  </div>
+
+  <!-- Goal Sheet -->
+  <div id="goal-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="goal-label">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <span id="goal-label" class="sheet-label">Goal</span>
+        <div style="display:flex;align-items:center;gap:4px">
+          <button id="goal-undo-btn" type="button" class="btn-ghost" style="color:var(--primary)">Undo</button>
+          <button id="goal-save-btn" type="button" class="btn-primary">Save</button>
+          <button id="goal-close-btn" type="button" class="icon-btn" title="Close" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="goal-body" class="sheet-body"></div>
+      <div class="sheet-foot"><button id="goal-delete-btn" type="button" class="btn-ghost">Delete goal</button></div>
     </div>
   </div>
 
@@ -1291,6 +1335,7 @@
 
       const STORAGE_KEY = 'sift_tasks_v1';
       const PREFS_KEY = 'sift_prefs_v1';
+      const GOALS_KEY = 'sift_goals_v1';
 
       // ---------- Theme ----------
       const THEME_ORDER = ['auto', 'light', 'dark'];
@@ -1529,6 +1574,7 @@
       }
 
       const CHECK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const GOAL_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
       const CROSS_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
 
       // ---------- State ----------
@@ -1577,15 +1623,22 @@
           const list = normalizeTasks(p); localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return list;
         } catch { return createSampleTasks(); }
       };
+      // A goal is 'active', 'achieved' or 'dropped' (let go). due is an optional target date. Tasks point to a goal with goalId.
+      const normalizeGoals = list => list.filter(g => g && typeof g.title === 'string')
+        .map(g => ({ why: '', due: null, closedAt: null, createdAt: Date.now(), ...g, id: g.id || makeId(), status: ['achieved', 'dropped'].includes(g.status) ? g.status : 'active' }));
+      const loadGoals = () => {
+        try { const p = JSON.parse(localStorage.getItem(GOALS_KEY) || '[]'); return Array.isArray(p) ? normalizeGoals(p) : []; } catch { return []; }
+      };
       const loadPrefs = () => {
         try { return { view: 'now', theme: 'auto', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
         catch { return { view: 'now', theme: 'auto' }; }
       };
 
       let tasks = loadTasks();
+      let goals = loadGoals();
       let prefs = loadPrefs();
       let state = {
-        view: prefs.view === 'done' ? 'history' : prefs.view || 'now',
+        view: prefs.view === 'done' ? 'history' : ['upcoming', 'goals', 'history'].includes(prefs.view) ? prefs.view : 'now',
         historyFilter: 'all',
         theme: prefs.theme || 'auto',
         searchOpen: false,
@@ -1593,6 +1646,7 @@
         activeTag: null,
         selectedId: null,
         detailId: null,
+        goalId: null,
         focusId: null,
         focusTimer: { running: false, totalSec: 1500, remainingSec: 1500, endAt: 0, intervalId: null },
         ignoredTokens: {},
@@ -1601,18 +1655,19 @@
       };
 
       const saveTasks = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch {} };
+      const saveGoals = () => { try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); } catch {} };
       const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view: state.view, theme: state.theme })); } catch {} };
       applyTheme(state.theme);
 
-      function pushUndo(label, snap) {
-        state.undoStack.push({ label, snap: JSON.stringify(snap) });
+      function pushUndo(label) {
+        state.undoStack.push({ label, snap: JSON.stringify({ tasks, goals }) });
         if (state.undoStack.length > 20) state.undoStack.shift();
       }
       function undoLast() {
         if (!state.undoStack.length) return;
         const last = state.undoStack.pop();
-        tasks = JSON.parse(last.snap);
-        saveTasks(); render(); if (state.detailId) renderDetail(); showToast(`Undid: ${last.label}`, false);
+        ({ tasks, goals } = JSON.parse(last.snap));
+        saveTasks(); saveGoals(); render(); if (state.detailId) renderDetail(); if (state.goalId) renderGoal(); showToast(`Undid: ${last.label}`, false);
       }
 
       let toastTimer = null;
@@ -1634,6 +1689,7 @@
         return q.split(/\s+/).every(p => hay.includes(p));
       }
       function getTasksForView(view) {
+        if (view === 'goals') return [];
         const today = todayISO(), filtered = tasks.filter(matchesSearchAndTag);
         if (view === 'now') {
           return filtered.filter(t => isOpen(t) && (!t.due || t.due <= today || t.priority === 'high'))
@@ -1645,11 +1701,6 @@
             .sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99:99').localeCompare(b.time || '99:99'))
             .map(t => ({ task: t, meta: computeSmartScore(t) }));
         }
-        if (view === 'all') {
-          return filtered.filter(t => isOpen(t))
-            .map(t => ({ task: t, meta: computeSmartScore(t) }))
-            .sort((a, b) => b.meta.score - a.meta.score || a.task.createdAt - b.task.createdAt);
-        }
         return filtered.filter(t => !isOpen(t) && (state.historyFilter === 'all' || t.status === state.historyFilter)).sort((a, b) => b.closedAt - a.closedAt).map(t => ({ task: t, meta: { score: 0, reason: '' } }));
       }
       function getAllTags() {
@@ -1659,16 +1710,25 @@
       }
 
       // ---------- Actions ----------
+      function taskFromText(line, ignored = {}) {
+        const p = parseSmartTask(line, ignored);
+        return { id: makeId(), title: p.title || line.trim(), notes: '', due: p.due, time: p.time, priority: p.priority, duration: p.duration, repeat: p.repeat, ...(p.repeat && { seriesId: makeId() }), tags: p.tags, subtasks: [], status: 'active', closedAt: null, createdAt: Date.now() };
+      }
       function addTaskFromInput() {
         const input = document.getElementById('task-input');
         const raw = input.value; if (!raw.trim()) return;
         const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        pushUndo(lines.length > 1 ? `added ${lines.length} tasks` : 'added task', tasks);
+        if (state.view === 'goals') {
+          pushUndo(lines.length > 1 ? `added ${lines.length} goals` : 'added goal');
+          const added = lines.map((title, i) => ({ id: makeId(), title, why: '', due: null, status: 'active', closedAt: null, createdAt: Date.now() + i }));
+          goals.push(...added); saveGoals(); input.value = ''; autoResize(input); render();
+          if (added.length === 1) { input.blur(); openGoal(added[0].id); }
+          return;
+        }
+        pushUndo(lines.length > 1 ? `added ${lines.length} tasks` : 'added task');
         const created = [];
         for (const line of lines) {
-          const p = parseSmartTask(line, lines.length === 1 ? state.ignoredTokens : {});
-          const title = p.title || line.trim(); if (!title) continue;
-          const task = { id: makeId(), title, notes: '', due: p.due, time: p.time, priority: p.priority, duration: p.duration, repeat: p.repeat, ...(p.repeat && { seriesId: makeId() }), tags: p.tags, subtasks: [], status: 'active', closedAt: null, createdAt: Date.now() + created.length };
+          const task = taskFromText(line, lines.length === 1 ? state.ignoredTokens : {}); task.createdAt += created.length;
           tasks.unshift(task); created.push(task);
         }
         if (!created.length) return;
@@ -1684,14 +1744,14 @@
         const { nextId, day, ...copy } = JSON.parse(JSON.stringify(t));
         return { ...copy, id: makeId(), due: nextRecurrenceDate(t.due, t.repeat, t.day, dayOf(t.closedAt)), status: 'active', closedAt: null, createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) };
       }
-      const occurrenceKey = t => JSON.stringify([t.title, t.notes, t.due, t.time, t.priority, t.duration, t.repeat, t.tags, t.status, (t.subtasks || []).map(s => [s.text, s.done])]);
+      const occurrenceKey = t => JSON.stringify([t.title, t.notes, t.due, t.time, t.priority, t.duration, t.repeat, t.tags, t.goalId, t.status, (t.subtasks || []).map(s => [s.text, s.done])]);
       const RESULT = { done: 'Done', missed: 'Not done' };
       const refresh = full => { if (full) render(); else { renderHeader(); renderTabs(); } };
 
       // Takes a task off the list as 'done' or 'missed'.
       function closeTask(id, status, { day, doRender = true } = {}) {
         const t = tasks.find(x => x.id === id); if (!t || !isOpen(t)) return;
-        pushUndo(`${RESULT[status].toLowerCase()} "${t.title}"`, tasks);
+        pushUndo(`${RESULT[status].toLowerCase()} "${t.title}"`);
         t.status = status; t.closedAt = Date.now(); t.day = day || countsFor(t, status, todayISO());
         let msg = `${RESULT[status]}: "${t.title}"`;
         if (t.repeat) {
@@ -1704,7 +1764,7 @@
       }
       function reopenTask(id, doRender = true) {
         const t = tasks.find(x => x.id === id); if (!t || isOpen(t)) return;
-        pushUndo(`reopened "${t.title}"`, tasks);
+        pushUndo(`reopened "${t.title}"`);
         // A repeating task takes back the copy it created, unless that copy was edited or closed.
         const next = t.nextId && tasks.find(x => x.id === t.nextId);
         if (next && t.repeat && occurrenceKey(next) === occurrenceKey(nextOccurrence(t))) tasks = tasks.filter(x => x !== next);
@@ -1715,7 +1775,7 @@
       // Corrects a record in History: done <-> not done.
       function switchResult(id) {
         const t = tasks.find(x => x.id === id); if (!t || isOpen(t)) return;
-        pushUndo(`changed "${t.title}"`, tasks);
+        pushUndo(`changed "${t.title}"`);
         t.status = t.status === 'done' ? 'missed' : 'done';
         saveTasks(); showToast(`Changed to ${RESULT[t.status].toLowerCase()}`, true); render();
       }
@@ -1739,7 +1799,7 @@
         if (RESULT[act]) {
           const c = li.querySelector('.check-circle');
           c.classList.add(act); c.innerHTML = act === 'done' ? CHECK_SVG : CROSS_SVG;
-          li.querySelector('.task-title').classList.toggle('done', act === 'done');
+          li.querySelector('.task-title').classList.add(act);
         }
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return redrawAfterSlide(250);
         const hold = fromX ? 0 : 200, slide = 280, fold = 160, h = li.offsetHeight;
@@ -1792,20 +1852,20 @@
 
       function deleteTask(id, doRender = true) {
         const i = tasks.findIndex(x => x.id === id); if (i === -1) return;
-        const r = tasks[i]; pushUndo(`deleted "${r.title}"`, tasks); tasks.splice(i, 1);
+        const r = tasks[i]; pushUndo(`deleted "${r.title}"`); tasks.splice(i, 1);
         if (state.detailId === id) closeDetail(); if (state.focusId === id) closeFocus();
         saveTasks(); showToast(`Deleted "${r.title}"`, true); refresh(doRender);
       }
       function snoozeTask(id) {
         const t = tasks.find(x => x.id === id); if (!t) return;
-        const today = todayISO(); pushUndo(`moved "${t.title}"`, tasks);
+        const today = todayISO(); pushUndo(`moved "${t.title}"`);
         t.due = !t.due || t.due < today ? today : t.due === today ? addDaysISO(today, 1) : diffDays(today, t.due) <= 6 ? nextWeekdayISO(1) : addDaysISO(t.due, 7);
         saveTasks(); showToast(`Moved to ${formatDueLabel(t.due, t.time)}`, true); render();
       }
       function rescheduleAllOverdue() {
         const today = todayISO(), ov = tasks.filter(t => isOpen(t) && t.due && t.due < today);
         if (!ov.length) return;
-        pushUndo(`moved ${ov.length} overdue tasks`, tasks); ov.forEach(t => t.due = today);
+        pushUndo(`moved ${ov.length} overdue tasks`); ov.forEach(t => t.due = today);
         saveTasks(); showToast(`Moved ${ov.length} task${ov.length === 1 ? '' : 's'} to today`, true); render();
       }
 
@@ -1828,12 +1888,17 @@
         const tabs = [
           { id: 'now', label: 'Now', count: tasks.filter(t => isOpen(t) && (!t.due || t.due <= today || t.priority === 'high')).length },
           { id: 'upcoming', label: 'Upcoming', count: tasks.filter(t => isOpen(t) && t.due && t.due > today).length },
-          { id: 'all', label: 'All', count: tasks.filter(t => isOpen(t)).length },
-          { id: 'history', label: 'History', count: tasks.filter(t => !isOpen(t)).length }
+          { id: 'goals', label: 'Goals', count: goals.filter(isOpen).length },
+          { id: 'history', label: 'History', count: [...tasks, ...goals].filter(t => !isOpen(t)).length }
         ];
         const el = document.getElementById('view-tabs');
         el.innerHTML = tabs.map(t => `<button type="button" data-tab="${t.id}" class="tab ${state.view === t.id ? 'active' : ''}"><span>${t.label}</span><span class="tab-count tabular">${t.count}</span></button>`).join('');
         el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.view = b.getAttribute('data-tab'); state.selectedId = null; savePrefs(); render(); }));
+
+        const box = document.getElementById('task-input'), onGoals = state.view === 'goals';
+        box.placeholder = onGoals ? 'Add a goal… e.g. Get certified' : 'Add a task… e.g. Call Sam tmr';
+        box.setAttribute('aria-label', onGoals ? 'Add a goal' : 'Add a task');
+        document.getElementById('syntax-hint').classList.toggle('hidden', onGoals);
 
         const badge = document.getElementById('active-filter-badge');
         if (state.activeTag || state.searchQuery.trim()) {
@@ -1854,7 +1919,7 @@
         const raw = document.getElementById('task-input').value;
         const bar = document.getElementById('parse-preview');
         document.getElementById('add-submit').classList.toggle('hidden', !raw.trim());
-        if (!raw.trim()) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+        if (!raw.trim() || state.view === 'goals') { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
         const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (lines.length > 1) {
           bar.classList.remove('hidden');
@@ -1895,7 +1960,7 @@
                 <span>Up next</span>
                 <span class="up-next-reason">· ${esc(best.meta.reason)}</span>
               </div>
-              <button type="button" data-edit="${t.id}" class="icon-btn" style="margin:-8px -6px -8px 0" title="Edit task" aria-label="Edit task"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+              <button type="button" data-edit="${t.id}" class="icon-btn edit-btn" title="Edit task" aria-label="Edit task"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
             </div>
             <div class="up-next-body">
               <button type="button" data-odet="${t.id}" class="up-next-title">${esc(t.title)}</button>
@@ -1920,19 +1985,24 @@
         if (closed) {
           meta.push(`<span class="result ${t.status}">${RESULT[t.status]}</span><span style="white-space:nowrap">${new Date(t.closedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`);
           if (t.day !== dayOf(t.closedAt)) meta.push(`<span style="white-space:nowrap">for ${esc(formatDay(t.day))}</span>`);
+        } else if (state.view === 'upcoming') {
+          // The group heading already names the day.
+          if (t.time) meta.push(`<span style="white-space:nowrap">${esc(formatTime(t.time))}</span>`);
         } else if (t.due) meta.push(`<span class="${late ? 'due-late' : isToday ? 'due-today' : ''}" style="white-space:nowrap">${esc(formatDueLabel(t.due, t.time))}</span>`);
         if (t.duration && !closed) meta.push(`<span style="white-space:nowrap">${esc(formatDuration(t.duration))}</span>`);
         if (t.repeat) meta.push(`<span class="meta-inline"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>${esc(t.repeat)}</span>`);
         if (subs.length) meta.push(`<span class="tabular" style="white-space:nowrap">${sDone}/${subs.length} steps</span>`);
+        const goal = t.goalId && goals.find(g => g.id === t.goalId);
+        if (goal) meta.push(`<span class="goal-pill">${GOAL_SVG}<span>${esc(goal.title)}</span></span>`);
         if (t.tags?.length) meta.push(t.tags.map(tg => `<span class="tag-pill">#${esc(tg)}</span>`).join(''));
         const dot = isOpen(t) && (t.priority === 'high' || t.priority === 'medium') ? `<span class="prio-dot ${t.priority}"></span>` : '';
         return `
           <li data-task-id="${t.id}" class="task-row ${sel ? 'selected' : ''}">
             <button type="button" ${closed ? 'data-switch' : 'data-finish'}="${t.id}" class="check-hit" ${closed ? `title="Change to ${t.status === 'done' ? 'not done' : 'done'}"` : ''} aria-label="${!closed ? 'Mark done' : t.status === 'done' ? 'Done. Change to not done' : 'Not done. Change to done'}">
-              <span class="check-circle ${pCls}">${!closed ? '' : t.status === 'done' ? CHECK_SVG : CROSS_SVG}</span>
+              <span class="check-circle ${pCls}">${t.status === 'missed' ? CROSS_SVG : CHECK_SVG}</span>
             </button>
             <div class="task-main" data-open="${t.id}">
-              <div class="task-title-line"><span class="task-title ${t.status === 'done' ? 'done' : ''}">${esc(t.title)}</span>${dot}</div>
+              <div class="task-title-line"><span class="task-title ${closed ? t.status : ''}">${esc(t.title)}</span>${dot}</div>
               ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
             </div>
             <div class="row-actions ${closed ? 'always' : ''}">
@@ -1948,6 +2018,92 @@
           </li>`;
       }
 
+      // ---------- Goals ----------
+      const GOAL_RESULT = { achieved: 'Achieved', dropped: 'Let go' };
+      const goalDate = iso => parseDateObj(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      const goalSteps = g => tasks.filter(t => t.goalId === g.id && isOpen(t)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99:99').localeCompare(b.time || '99:99'));
+      function goalMatches(g) {
+        const hay = `${g.title} ${g.why}`.toLowerCase();
+        return state.searchQuery.trim().toLowerCase().split(/\s+/).every(w => hay.includes(w));
+      }
+      function renderGoalCard(g) {
+        const open = isOpen(g), today = todayISO(), lines = [];
+        if (!open) lines.push(`<p><span class="result ${g.status === 'achieved' ? 'done' : 'missed'}">${GOAL_RESULT[g.status]}</span> ${esc(goalDate(dayOf(g.closedAt)))}</p>`);
+        else if (g.due) lines.push(`<p class="${g.due < today ? 'due-late' : ''}">${g.due < today ? 'Target was' : 'By'} ${esc(goalDate(g.due))}</p>`);
+        if (g.why) lines.push(`<p>${esc(g.why)}</p>`);
+        if (open) {
+          const monday = addDaysISO(today, -((parseDateObj(today).getDay() + 6) % 7));
+          const week = tasks.filter(t => t.goalId === g.id && !isOpen(t) && t.day >= monday && t.day <= today), done = week.filter(t => t.status === 'done').length;
+          if (week.length) lines.push(`<p>This week: <span class="result done">${done} done</span>${week.length > done ? ` · <span class="result missed">${week.length - done} not done</span>` : ''}</p>`);
+          const next = goalSteps(g)[0];
+          lines.push(next ? `<p>Next: ${esc(next.title)}${next.due ? `, ${esc(formatDueLabel(next.due, next.time))}` : ''}</p>`
+            : `<p class="goal-none">No next step yet</p><button type="button" data-gstep="${g.id}" class="chip chip-primary">+ Add step</button>`);
+        }
+        return `<li data-goal="${g.id}" class="goal-card ${open ? '' : g.status === 'achieved' ? 'done' : 'missed'}">${GOAL_SVG.replace(/"12" height="12"/, '"20" height="20"')}<div class="goal-info"><h2><button type="button" style="text-align:left">${esc(g.title)}</button></h2>${lines.join('')}</div></li>`;
+      }
+      const goalList = list => `<ul class="list-card">${list.map(renderGoalCard).join('')}</ul>`;
+      function bindGoals(wrap) {
+        wrap.querySelectorAll('[data-goal]').forEach(el => el.addEventListener('click', () => openGoal(el.getAttribute('data-goal'))));
+        wrap.querySelectorAll('[data-gstep]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openGoal(b.getAttribute('data-gstep')); document.getElementById('g-step').focus(); }));
+      }
+      function openGoal(id) { if (!goals.some(g => g.id === id)) return; state.goalId = id; document.getElementById('goal-modal').classList.remove('hidden'); renderGoal(); }
+      function closeGoal() { state.goalId = null; document.getElementById('goal-modal').classList.add('hidden'); }
+      const currentGoal = () => goals.find(g => g.id === state.goalId);
+      function addGoalStep(g, text) {
+        pushUndo('added step');
+        tasks.unshift({ ...taskFromText(text), goalId: g.id }); saveTasks();
+      }
+      // Like task details, fields save as you edit. This also picks up a step still being typed.
+      function saveGoal() {
+        const g = currentGoal(); if (!g) return closeGoal();
+        const title = document.getElementById('g-title').value.trim(), step = document.getElementById('g-step')?.value.trim();
+        if (title) g.title = title;
+        if (step) addGoalStep(g, step);
+        saveGoals(); closeGoal(); render(); showToast('Saved', false);
+      }
+      function setGoalStatus(status) {
+        const g = currentGoal(); if (!g) return;
+        pushUndo(`changed "${g.title}"`);
+        g.status = status; g.closedAt = status === 'active' ? null : Date.now();
+        saveGoals(); closeGoal(); render(); showToast(status === 'active' ? `Moved "${g.title}" back to Goals` : `${GOAL_RESULT[status]}: "${g.title}"`, true);
+      }
+      function deleteGoal() {
+        const g = currentGoal(); if (!g) return;
+        pushUndo(`deleted "${g.title}"`);
+        goals = goals.filter(x => x !== g); tasks.forEach(t => { if (t.goalId === g.id) delete t.goalId; });
+        saveGoals(); saveTasks(); closeGoal(); render(); showToast(`Deleted "${g.title}". Its tasks are kept`, true);
+      }
+      function renderGoal() {
+        const g = currentGoal(); if (!g) return closeGoal();
+        const open = isOpen(g), steps = goalSteps(g), body = document.getElementById('goal-body');
+        document.getElementById('goal-undo-btn').classList.toggle('hidden', open);
+        body.innerHTML = `
+          <div>
+            <input id="g-title" class="d-title" type="text" value="${esc(g.title)}" aria-label="Goal" />
+            <textarea id="g-why" class="d-notes" rows="2" placeholder="Why does this matter to you?">${esc(g.why)}</textarea>
+          </div>
+          <div>
+            <label class="field-label" for="g-due">Target date (optional)</label>
+            <input id="g-due" type="date" class="ctrl" value="${esc(g.due || '')}" />
+          </div>
+          <div>
+            <label class="field-label">Steps</label>
+            ${steps.length ? `<ul class="sub-list" style="margin-bottom:10px">${steps.map(t => `<li><button type="button" data-gtask="${t.id}" class="goal-step"><span>${esc(t.title)}</span><small>${esc([formatDueLabel(t.due, t.time), t.repeat].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>` : ''}
+            ${open ? `<form id="g-step-form" class="sub-form"><input id="g-step" type="text" class="ctrl" placeholder="Add a task… e.g. Gym daily 7am" /><button type="submit" class="btn-ghost" style="color:var(--fg)">Add</button></form>` : ''}
+          </div>
+          ${open ? `<div><label class="field-label">Finish this goal</label><div class="seg-row"><button type="button" data-gs="achieved" class="seg-btn">✓ Achieved</button><button type="button" data-gs="dropped" class="seg-btn">Let go</button></div></div>` : ''}`;
+        body.querySelector('#g-title').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { g.title = v; saveGoals(); render(); } });
+        body.querySelector('#g-why').addEventListener('input', e => { g.why = e.target.value; saveGoals(); });
+        body.querySelector('#g-why').addEventListener('change', render);
+        body.querySelector('#g-due').addEventListener('change', e => { g.due = e.target.value || null; saveGoals(); render(); });
+        body.querySelectorAll('[data-gtask]').forEach(b => b.addEventListener('click', () => { closeGoal(); openDetail(b.getAttribute('data-gtask')); }));
+        body.querySelectorAll('[data-gs]').forEach(b => b.addEventListener('click', () => setGoalStatus(b.getAttribute('data-gs'))));
+        body.querySelector('#g-step-form')?.addEventListener('submit', e => {
+          e.preventDefault(); const v = body.querySelector('#g-step').value.trim(); if (!v) return;
+          addGoalStep(g, v); renderGoal(); render(); document.getElementById('g-step').focus();
+        });
+      }
+
       function renderList(items) {
         const wrap = document.getElementById('task-list-wrap');
         const ovBar = document.getElementById('overdue-banner');
@@ -1960,6 +2116,15 @@
         const filters = !inHistory ? '' : `<div class="history-filter">${[['all', 'All'], ['done', '✓ Done'], ['missed', '✕ Not done']].map(([v, l]) => `<button type="button" data-hist="${v}" aria-pressed="${state.historyFilter === v}" class="chip ${state.historyFilter === v ? 'chip-active' : 'chip-soft'}">${l}</button>`).join('')}</div>`;
         const onFilter = () => wrap.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => { state.historyFilter = b.getAttribute('data-hist'); render(); }));
 
+        if (state.view === 'goals') {
+          const list = goals.filter(g => isOpen(g) && goalMatches(g)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.createdAt - b.createdAt);
+          wrap.innerHTML = list.length ? goalList(list) : `<div class="empty-state"><p>${state.searchQuery ? 'No matching goals' : 'What do you want to achieve?'}</p><small>${state.searchQuery ? 'Try clearing your search.' : 'Add a long-term goal above, then give it a first step.'}</small></div>`;
+          return bindGoals(wrap);
+        }
+        const closedGoals = !inHistory || state.activeTag ? [] : goals.filter(g => !isOpen(g) && goalMatches(g) && (state.historyFilter === 'all' || g.status === { done: 'achieved', missed: 'dropped' }[state.historyFilter])).sort((a, b) => b.closedAt - a.closedAt);
+        const top = filters + (closedGoals.length ? `<div class="group-wrap"><div class="group-head"><h2>Goals</h2></div>${goalList(closedGoals)}</div>` : '');
+
+        if (!items.length && closedGoals.length) { wrap.innerHTML = top; onFilter(); bindGoals(wrap); return; }
         if (!items.length) {
           const msg = state.searchQuery || state.activeTag ? ['No matching tasks', 'Try clearing your search or tag filter.']
             : state.view === 'now' ? ['Nothing urgent right now', 'Add a task above, or check Upcoming.']
@@ -1980,8 +2145,8 @@
         } else if (inHistory) {
           const groups = new Map();
           for (const { task } of items) { const d = dayOf(task.closedAt); groups.set(d, [...(groups.get(d) || []), task]); }
-          wrap.innerHTML = filters + [...groups].map(([d, arr]) => `<div class="group-wrap"><div class="group-head"><h2>${esc(formatDay(d))}</h2></div><ul class="list-card">${arr.map(t => renderRow(t, state.selectedId === t.id)).join('')}</ul></div>`).join('');
-          onFilter();
+          wrap.innerHTML = top + [...groups].map(([d, arr]) => `<div class="group-wrap"><div class="group-head"><h2>${esc(formatDay(d))}</h2></div><ul class="list-card">${arr.map(t => renderRow(t, state.selectedId === t.id)).join('')}</ul></div>`).join('');
+          onFilter(); bindGoals(wrap);
         } else {
           wrap.innerHTML = `<ul class="list-card">${items.map(i => renderRow(i.task, state.selectedId === i.task.id)).join('')}</ul>`;
         }
@@ -2065,7 +2230,7 @@
           const open = tasks.find(x => x.seriesId === t.seriesId && isOpen(x) && x.due === day);
           if (open) closeTask(open.id, 'done', { day });
           else {
-            pushUndo(`added ${formatDay(day)}`, tasks);
+            pushUndo(`added ${formatDay(day)}`);
             const { nextId, ...copy } = JSON.parse(JSON.stringify(t));
             tasks.push({ ...copy, id: makeId(), due: day, day, status: 'done', closedAt: Date.now(), createdAt: Date.now(), subtasks: (t.subtasks || []).map(s => ({ ...s, id: makeId(), done: false })) });
             saveTasks(); showToast(`${formatDay(day)}: done`, true); render();
@@ -2086,7 +2251,7 @@
           </div>
           ${isOpen(t) ? '' : `<div>
             <label class="field-label">Result for ${esc(formatDay(t.day))}</label>
-            <div class="seg-row">${Object.entries(RESULT).map(([v, l]) => `<button type="button" data-result="${v}" aria-pressed="${t.status === v}" class="seg-btn ${t.status !== v ? '' : v === 'done' ? 'active' : 'active-med'}">${v === 'done' ? '✓' : '✕'} ${l}</button>`).join('')}</div>
+            <div class="seg-row">${Object.entries(RESULT).map(([v, l]) => `<button type="button" data-result="${v}" aria-pressed="${t.status === v}" class="seg-btn ${t.status === v ? `res-${v}` : ''}">${v === 'done' ? '✓' : '✕'} ${l}</button>`).join('')}</div>
           </div>`}
           ${t.repeat && t.seriesId ? renderReport(t) : ''}
           <div>
@@ -2117,6 +2282,10 @@
               <input id="d-tags" type="text" class="ctrl" value="${esc((t.tags||[]).join(', '))}" placeholder="work, errands" />
             </div>
           </div>
+          ${goals.length ? `<div>
+            <label class="field-label" for="d-goal">Goal</label>
+            <select id="d-goal" class="ctrl"><option value="">None</option>${goals.filter(g => isOpen(g) || g.id === t.goalId).map(g => `<option value="${g.id}" ${g.id === t.goalId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
+          </div>` : ''}
           <div style="border-top:1px solid var(--divider);padding-top:16px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
               <label class="field-label" style="margin:0">Steps ${subs.length ? `(${subs.filter(s=>s.done).length}/${subs.length})` : ''}</label>
@@ -2143,6 +2312,11 @@
         body.querySelectorAll('[data-dp]').forEach(b => b.addEventListener('click', () => { t.priority = b.getAttribute('data-dp'); saveTasks(); renderDetail(); render(); }));
         body.querySelectorAll('[data-dm]').forEach(b => b.addEventListener('click', () => { const v = +b.getAttribute('data-dm'); t.duration = t.duration === v ? null : v; saveTasks(); renderDetail(); render(); }));
         body.querySelector('#d-rep').addEventListener('change', e => { t.repeat = e.target.value || null; if (t.repeat && !t.due) t.due = todayISO(); if (t.repeat) t.seriesId ||= makeId(); saveTasks(); renderDetail(); render(); });
+        // Every copy of a repeating task belongs to the same goal.
+        body.querySelector('#d-goal')?.addEventListener('change', e => {
+          for (const x of tasks) if (x === t || (t.seriesId && x.seriesId === t.seriesId)) { if (e.target.value) x.goalId = e.target.value; else delete x.goalId; }
+          saveTasks(); render();
+        });
         body.querySelector('#d-tags').addEventListener('change', e => { t.tags = parseTags(e.target.value); saveTasks(); render(); });
         body.querySelector('#d-suggest').addEventListener('click', () => {
           t.subtasks ||= []; const ex = new Set(t.subtasks.map(s => s.text.toLowerCase())); let n = 0;
@@ -2213,7 +2387,7 @@
         const items = getTasksForView(state.view);
         renderUpNext(items); renderList(items);
       }
-      function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; }
+      function autoResize(el) { el.style.height = 'auto'; const h = el.scrollHeight; el.style.height = Math.min(h, 180) + 'px'; el.style.overflowY = h > 180 ? 'auto' : 'hidden'; }
 
       // ---------- Events ----------
       const taskInput = document.getElementById('task-input');
@@ -2243,17 +2417,17 @@
           }).join('\n') || '- All clear!';
           navigator.clipboard?.writeText(md).then(() => showToast('Copied list as Markdown', false)).catch(() => showToast('Clipboard unavailable', false));
         } else if (a === 'export-json') {
-          const url = URL.createObjectURL(new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' }));
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ tasks, goals }, null, 2)], { type: 'application/json' }));
           const link = document.createElement('a'); link.href = url; link.download = `sift-tasks-${todayISO()}.json`; link.click(); URL.revokeObjectURL(url);
           showToast('Exported JSON backup', false);
         } else if (a === 'import-json') document.getElementById('import-file').click();
         else if (a === 'shortcuts') document.getElementById('shortcuts-modal').classList.remove('hidden');
-        else if (a === 'load-samples') { pushUndo('added sample tasks', tasks); tasks = [...createSampleTasks(), ...tasks]; saveTasks(); render(); showToast('Added sample tasks', true); }
+        else if (a === 'load-samples') { pushUndo('added sample tasks'); tasks = [...createSampleTasks(), ...tasks]; saveTasks(); render(); showToast('Added sample tasks', true); }
         else if (a === 'clear-done') {
           // Records of repeating tasks stay, because their reports are built from them.
-          const gone = tasks.filter(t => !isOpen(t) && !t.repeat), n = gone.length, kept = tasks.some(t => !isOpen(t) && t.repeat);
-          if (!n) return showToast(kept ? 'Only repeating tasks left. Kept for their reports' : 'History is empty', false);
-          pushUndo(`cleared ${n} from history`, tasks); tasks = tasks.filter(t => !gone.includes(t)); saveTasks(); render(); showToast(`Cleared ${n}${kept ? '. Repeating tasks kept' : ''}`, true);
+          const gone = tasks.filter(t => !isOpen(t) && !t.repeat), n = gone.length, kept = [...tasks.filter(t => t.repeat), ...goals].some(t => !isOpen(t));
+          if (!n) return showToast(kept ? 'Only goals and repeating tasks left. Those are kept' : 'History is empty', false);
+          pushUndo(`cleared ${n} from history`); tasks = tasks.filter(t => !gone.includes(t)); saveTasks(); render(); showToast(`Cleared ${n}${kept ? '. Goals and repeating tasks kept' : ''}`, true);
         }
       }));
       document.getElementById('import-file').addEventListener('change', e => {
@@ -2261,10 +2435,11 @@
         const r = new FileReader();
         r.onload = () => {
           try {
-            const arr = JSON.parse(String(r.result)); if (!Array.isArray(arr)) throw new Error();
-            pushUndo('imported backup', tasks); const ids = new Set(tasks.map(x => x.id)); let n = 0;
+            const data = JSON.parse(String(r.result)), arr = Array.isArray(data) ? data : data.tasks; if (!Array.isArray(arr)) throw new Error(); // older backups are a plain list of tasks
+            pushUndo('imported backup'); const ids = new Set(tasks.map(x => x.id)); let n = 0;
             for (const item of normalizeTasks(arr, tasks)) if (item && typeof item.title === 'string') { tasks.push({ ...item, id: item.id && !ids.has(item.id) ? item.id : makeId() }); n++; }
-            saveTasks(); render(); showToast(`Imported ${n} tasks`, true);
+            goals.push(...normalizeGoals(Array.isArray(data.goals) ? data.goals : []).filter(g => !goals.some(x => x.id === g.id)));
+            saveTasks(); saveGoals(); render(); showToast(`Imported ${n} tasks`, true);
           } catch { showToast('Could not read JSON backup', false); }
         };
         r.readAsText(f); e.target.value = '';
@@ -2273,6 +2448,11 @@
       setupSwipe(document.getElementById('task-list-wrap'));
       document.getElementById('detail-modal').addEventListener('click', closeDetail);
       document.querySelectorAll('[data-close="detail"]').forEach(el => el.addEventListener('click', closeDetail));
+      document.getElementById('goal-modal').addEventListener('click', closeGoal);
+      document.getElementById('goal-close-btn').addEventListener('click', closeGoal);
+      document.getElementById('goal-save-btn').addEventListener('click', saveGoal);
+      document.getElementById('goal-undo-btn').addEventListener('click', () => setGoalStatus('active'));
+      document.getElementById('goal-delete-btn').addEventListener('click', deleteGoal);
       document.getElementById('detail-save-btn').addEventListener('click', saveDetail);
       document.getElementById('detail-undo-btn').addEventListener('click', () => { const id = state.detailId; closeDetail(); if (id) reopenTask(id); });
       document.getElementById('detail-delete-btn').addEventListener('click', () => state.detailId && deleteTask(state.detailId));
@@ -2287,13 +2467,14 @@
         if (e.key === 'Escape') {
           if (state.focusId) return closeFocus();
           if (state.detailId) return closeDetail();
+          if (state.goalId) return closeGoal();
           if (!document.getElementById('shortcuts-modal').classList.contains('hidden')) return document.getElementById('shortcuts-modal').classList.add('hidden');
           if (state.searchOpen) { state.searchOpen = false; searchPanel.classList.add('hidden'); }
           if (typing) e.target.blur();
           return;
         }
         if (state.focusId && !typing) { if (e.key === ' ') { e.preventDefault(); toggleTimer(); } return; }
-        if (typing || state.detailId) return;
+        if (typing || state.detailId || state.goalId) return;
         if (e.key.toLowerCase() === 'n') { e.preventDefault(); taskInput.focus(); }
         else if (e.key === '/') { e.preventDefault(); state.searchOpen = true; searchPanel.classList.remove('hidden'); searchInput.focus(); }
         else if (e.key.toLowerCase() === 'f') { e.preventDefault(); const b = getBestNextTask(getTasksForView('now')); if (b) openFocus(b.task.id); }

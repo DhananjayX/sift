@@ -13,7 +13,7 @@ The app version is the one shown in the footer of `index.html`.
   - Tasks and preferences saved by any version from 2.0 on must still load, with
     nothing lost. The same goes for exported backup files.
   - Do not rename, remove or change the meaning of a saved field or storage key
-    (`sift_tasks_v1`, `sift_prefs_v1`) without code that converts the old data.
+    (`sift_tasks_v1`, `sift_goals_v1`, `sift_prefs_v1`) without code that converts the old data.
   - New fields must be optional: the app must work when they are missing.
   - Add a test that loads data in the older format whenever the saved format changes.
 

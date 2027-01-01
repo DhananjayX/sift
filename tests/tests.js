@@ -1,5 +1,5 @@
 // Drives the real app in an iframe, the way a user would. Run with ./tests/run.sh
-const TASKS = 'sift_tasks_v1', PREFS = 'sift_prefs_v1';
+const TASKS = 'sift_tasks_v1', PREFS = 'sift_prefs_v1', GOALS = 'sift_goals_v1';
 const log = document.getElementById('log'), frame = document.getElementById('app');
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -33,7 +33,8 @@ const doneTask = (id, extra) => closedTask(id, 'done', extra);
 const missedTask = (id, extra) => closedTask(id, 'missed', extra);
 const isDone = id => task(id).status === 'done', isActive = id => task(id).status === 'active';
 
-async function load(tasks, view = 'now') {
+async function load(tasks, view = 'now', goals = []) {
+  localStorage.setItem(GOALS, JSON.stringify(goals));
   localStorage.setItem(TASKS, JSON.stringify(tasks));
   localStorage.setItem(PREFS, JSON.stringify({ view }));
   await new Promise(r => { frame.onload = r; frame.src = `../index.html?${Math.random()}`; });
@@ -86,8 +87,25 @@ test('tabs show the right tasks, and overdue ranks first', async () => {
   const ids = () => $$('[data-task-id]').map(li => li.dataset.taskId);
   eq(ids(), ['late', 'plain'], 'Now');
   tab('upcoming'); eq(ids(), ['later'], 'Upcoming');
-  tab('all'); eq(ids().sort(), ['late', 'later', 'plain'], 'All');
   tab('history'); eq(ids(), ['old'], 'History');
+});
+
+test('Upcoming rows show the time but not the day again', async () => {
+  await load([make('a', { due: iso(1), time: '15:00' }), make('b', { due: iso(1) })], 'upcoming');
+  ok($('.group-head').textContent.includes('Tomorrow'), 'no heading');
+  eq(row('a').querySelector('.task-meta').textContent.trim(), '3 PM'); ok(!row('b').querySelector('.task-meta'), 'day repeated');
+});
+test('someone who last used the All tab lands on Now', async () => {
+  await load([make('a')], 'all');
+  ok($('[data-tab="now"]').classList.contains('active') && row('a') && !$('[data-tab="all"]'), 'not on Now');
+});
+test('the add box has no scrollbar until the text is very long', async () => {
+  await load([]);
+  const box = $('#task-input'), type = v => { box.value = v; box.dispatchEvent(new win.Event('input')); return win.getComputedStyle(box).overflowY; };
+  frame.style.width = '340px';
+  ok(win.getComputedStyle(box).overflowY === 'hidden' && box.scrollHeight <= box.clientHeight, 'hint does not fit');
+  const few = type('one\ntwo\nthree'), many = type('line\n'.repeat(30)); frame.style.width = '';
+  eq([few, many], ['hidden', 'auto']);
 });
 
 // ---------- Completing with a slide ----------
@@ -184,7 +202,7 @@ test('swipe left removes a task as not done', async () => {
   eq(task('a').status, 'missed'); eq(row('a').dataset.act, 'missed');
   await until(() => !row('a'), 'row removed');
   tab('history'); ok(row('a').textContent.includes('Not done'), 'not labelled');
-  ok(!row('a').querySelector('.task-title.done'), 'crossed out like a done task');
+  ok(row('a').querySelector('.task-title.missed'), 'not coloured as not done');
 });
 test('X marks the selected task not done, and undo brings it back', async () => {
   await load([make('a')]);
@@ -266,6 +284,69 @@ test('a task made repeating gets a report', async () => {
   row('a').querySelector('.task-main').click();
   $('#d-rep').value = 'daily'; $('#d-rep').dispatchEvent(new win.Event('change'));
   ok($('#d-report') && task('a').seriesId, 'no report');
+});
+
+// ---------- Goals ----------
+const goal = (id, extra = {}) => ({ id, title: `Goal ${id}`, why: '', due: null, status: 'active', closedAt: null, createdAt: Date.now(), ...extra });
+const goals = () => JSON.parse(localStorage.getItem(GOALS));
+const card = id => $(`[data-goal="${id}"]`);
+test('typing on the Goals tab adds a goal as written, not a task', async () => {
+  await load([], 'goals');
+  add('Run 10k in 45m');
+  eq([goals().map(g => g.title), stored().length], [['Run 10k in 45m'], 0]);
+  $('#g-why').value = 'Feel fit'; $('#g-why').dispatchEvent(new win.Event('input'));
+  $('#g-due').value = iso(90); $('#g-due').dispatchEvent(new win.Event('change'));
+  $('#g-step').value = 'Run daily 7am'; $('#goal-save-btn').click();
+  const g = goals()[0], t = stored()[0];
+  eq([g.why, g.due, t.title, t.repeat, t.goalId], ['Feel fit', iso(90), 'Run', 'daily', g.id]);
+  ok(!shown('#goal-modal') && card(g.id).textContent.includes('Next: Run'), 'next step not shown');
+  tab('now'); ok(row(t.id).textContent.includes('Run 10k in 45m'), 'task does not name its goal');
+});
+test('a goal counts this week\'s results and asks for a missing step', async () => {
+  await load([doneTask('a', { goalId: 'g' }), missedTask('b', { goalId: 'g' }), doneTask('old', { goalId: 'g', due: iso(-9) }), doneTask('other')], 'goals', [goal('g')]);
+  const text = card('g').textContent;
+  ok(text.includes('1 done · 1 not done') && text.includes('No next step yet'), text);
+  $('[data-gstep]').click(); ok(shown('#g-step'), 'step box not opened');
+});
+test('linking a repeating task links all of it, and the next copy stays linked', async () => {
+  await load([make('a', { repeat: 'daily', due: iso() }), closedTask('b', 'done', { repeat: 'daily', seriesId: 's', due: iso(-1) })], 'now', [goal('g')]);
+  row('a').querySelector('.task-main').click();
+  $('#d-goal').value = 'g'; $('#d-goal').dispatchEvent(new win.Event('change')); $('#detail-save-btn').click();
+  row('a').querySelector('.check-hit').click();
+  eq(stored().map(t => t.goalId), ['g', 'g', 'g']);
+});
+test('an achieved goal moves to History and can come back', async () => {
+  await load([], 'goals', [goal('a'), goal('b')]);
+  card('a').click(); $('[data-gs="achieved"]').click();
+  card('b').click(); $('[data-gs="dropped"]').click();
+  eq(goals().map(g => g.status), ['achieved', 'dropped']); ok(!card('a'), 'still on Goals');
+  tab('history'); ok(card('a') && card('b'), 'not in History');
+  $('[data-hist="done"]').click(); ok(card('a') && !card('b'), 'filter ignores goals');
+  card('a').click(); $('#goal-undo-btn').click(); eq(goals()[0].status, 'active');
+});
+test('deleting a goal keeps its tasks, and undo restores the link', async () => {
+  await load([make('a', { goalId: 'g' })], 'goals', [goal('g')]);
+  card('g').click(); $('#goal-delete-btn').click();
+  eq([goals().length, task('a').goalId], [0, undefined]);
+  $('#toast-undo').click(); eq([goals().length, task('a').goalId], [1, 'g']);
+});
+test('a backup brings back tasks and goals, and old backups still import', async () => {
+  const importFile = async data => {
+    const dt = new win.DataTransfer(); dt.items.add(new win.File([JSON.stringify(data)], 'b.json'));
+    const read = win.FileReader.prototype.readAsText;
+    const finished = new Promise(r => { win.FileReader.prototype.readAsText = function (f) { this.addEventListener('loadend', () => r()); read.call(this, f); }; });
+    const input = $('#import-file'); input.files = dt.files; input.dispatchEvent(new win.Event('change'));
+    await finished; win.FileReader.prototype.readAsText = read;
+    ok($('#toast-msg').textContent.startsWith('Imported'), $('#toast-msg').textContent);
+  };
+  await load([make('x', { goalId: 'g' })], 'now', [goal('g')]);
+  let blob; win.URL.createObjectURL = b => { blob = b; return '#'; };
+  $('[data-action="export-json"]').click();
+  const backup = JSON.parse(await blob.text());
+  await load([]); await importFile(backup);
+  eq([task('x').goalId, goals().map(g => g.id)], ['g', ['g']]);
+  await importFile([{ id: 'old', title: 'Old', done: true, doneAt: Date.now() }]);
+  eq([task('old').status, goals().length], ['done', 1]);
 });
 
 // ---------- Data from 1.0 ----------
@@ -377,7 +458,7 @@ test('Ctrl+Z restores a completed task', async () => {
 (async () => {
   // The live site shares storage with these tests, so never run there.
   if (!['127.0.0.1', 'localhost'].includes(location.hostname)) { log.textContent = 'Tests only run locally.'; log.dataset.status = 'refused'; return; }
-  const saved = [TASKS, PREFS].map(k => [k, localStorage.getItem(k)]);
+  const saved = [TASKS, PREFS, GOALS].map(k => [k, localStorage.getItem(k)]);
   let failed = 0;
   for (const [name, fn] of tests) {
     try { await fn(); if (win.__error) throw new Error(`Uncaught: ${win.__error}`); log.textContent += `ok    ${name}\n`; }

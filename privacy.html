@@ -73,7 +73,7 @@
   <p>Sift is free and using it is your choice. There are no accounts, ads, analytics, or tracking. The developer does not receive or store any information about you.</p>
 
   <h2>What stays on your device</h2>
-  <p>Your tasks, notes, subtasks, tags, and display preferences are stored only in this browser or app on your device using <code>localStorage</code>. Nothing is synced to a server.</p>
+  <p>Your tasks, goals, notes, subtasks, tags, and display preferences are stored only in this browser or app on your device using <code>localStorage</code>. Nothing is synced to a server.</p>
 
   <h2>What is sent, and to whom</h2>
   <ul>
@@ -83,7 +83,7 @@
 
   <h2>Your choices</h2>
   <ul>
-    <li>You can export or import your tasks as JSON anytime from the <b>⋯</b> menu.</li>
+    <li>You can export or import your tasks and goals as JSON anytime from the <b>⋯</b> menu.</li>
     <li>You can delete everything Sift has saved on this device:</li>
   </ul>
   <button id="erase" type="button" class="erase-btn">Delete my saved data</button>
@@ -99,6 +99,7 @@
     document.getElementById('erase').addEventListener('click', async () => {
       try {
         localStorage.removeItem('sift_tasks_v1');
+        localStorage.removeItem('sift_goals_v1');
         localStorage.removeItem('sift_prefs_v1');
         if ('caches' in window) {
           const keys = await caches.keys();

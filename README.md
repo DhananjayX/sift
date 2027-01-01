@@ -8,6 +8,7 @@ A calm, super-simple, offline-first task manager built as a single-page Progress
 - **One-tap breakdown** — tap any task and hit **Break it down** to generate bite-sized steps.
 - **Focus mode** — one task, one countdown and its steps. Starts right away (`Space` pauses/resumes).
 - **Done or not done** — swipe a task right when it is done, left when it is not. Both move it to **History**, where a right swipe deletes it and a left swipe makes it active again.
+- **Goals** — long-term aims with a target date and a reason. Link tasks to a goal to see its next step and what you did this week.
 - **Reports for repeating tasks** — streak, best streak and a calendar in the task's details. Tap a day to correct it.
 - **Installable & offline-ready** — works without internet after first load and saves everything locally in your browser (`localStorage`).
 - **Light / Dark / Auto theme** — respects system preferences with a manual toggle in the `⋯` menu.

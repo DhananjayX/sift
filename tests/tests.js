@@ -1,5 +1,5 @@
 // Drives the real app in an iframe, the way a user would. Run with ./tests/run.sh
-const TASKS = 'sift_tasks_v1', PREFS = 'sift_prefs_v1', GOALS = 'sift_goals_v1';
+const TASKS = 'sift_tasks_v1', PREFS = 'sift_prefs_v1', GOALS = 'sift_goals_v1', PROFILES = 'sift_profiles_v1';
 const log = document.getElementById('log'), frame = document.getElementById('app');
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -33,7 +33,9 @@ const doneTask = (id, extra) => closedTask(id, 'done', extra);
 const missedTask = (id, extra) => closedTask(id, 'missed', extra);
 const isDone = id => task(id).status === 'done', isActive = id => task(id).status === 'active';
 
+const siftKeys = () => Object.keys(localStorage).filter(k => k.startsWith('sift_'));
 async function load(tasks, view = 'now', goals = []) {
+  siftKeys().forEach(k => localStorage.removeItem(k));
   localStorage.setItem(GOALS, JSON.stringify(goals));
   localStorage.setItem(TASKS, JSON.stringify(tasks));
   localStorage.setItem(PREFS, JSON.stringify({ view }));
@@ -462,6 +464,50 @@ test('a backup brings back tasks and goals, and old backups still import', async
   eq([task('old').status, goals().length], ['done', 1]);
 });
 
+// ---------- Profiles ----------
+const reload = async () => { await new Promise(r => { frame.onload = r; frame.src = `../index.html?${Math.random()}`; }); win = frame.contentWindow; doc = frame.contentDocument; };
+const pick = name => { $('#btn-profile').click(); $$('[data-profile]').find(b => b.querySelector('span').textContent === name).click(); };
+const newProfile = name => { $('#btn-profile').click(); $('#profile-new').value = name; $('#profile-form button').click(); };
+const rowTitles = () => $$('.task-title').map(b => b.textContent);
+const inProfile = id => JSON.parse(localStorage.getItem(`${TASKS}:${id}`));
+test('existing data is in Me, and a new user starts empty', async () => {
+  await load([make('a')]); localStorage.removeItem(PROFILES); await reload();
+  eq([rowTitles(), $('#btn-profile').textContent], [['Task a'], 'M']);
+  ok(!shown('#dummy-bar') && $('#menu-reset').classList.contains('hidden'), 'testing tools shown in Me');
+  siftKeys().forEach(k => localStorage.removeItem(k)); await reload(); eq(rowTitles(), []);
+});
+test('Dummy has its own sample data and never touches Me', async () => {
+  await load([make('a')], 'now', [goal('g')]);
+  pick('Dummy');
+  ok(shown('#dummy-bar') && !rowTitles().includes('Task a') && rowTitles().length > 2, 'no sample data');
+  if (shown('#remind-modal')) $('#remind-ok').click();
+  add('Test only'); $('#detail-save-btn').click();
+  eq([stored().map(t => t.id), goals().map(g => g.id)], [['a'], ['g']], 'Me while in Dummy');
+  $('[data-action="load-samples"]').click(); ok(!inProfile('dummy').some(t => t.title === 'Test only'), 'not reset');
+  await reload(); ok(shown('#dummy-bar'), 'profile forgotten after reopening');
+  if (shown('#remind-modal')) $('#remind-ok').click();
+  $('#dummy-leave').click(); eq(rowTitles(), ['Task a']);
+});
+test('undo and countdowns do not cross into another profile', async () => {
+  await load([make('a')]); const clock = fakeClock();
+  newProfile('Work'); add('Report'); $('#detail-save-btn').click();
+  row(inProfile(JSON.parse(localStorage.getItem(PROFILES)).active)[0].id).querySelector('.check-hit').click();
+  pick('Me'); key('z', { ctrlKey: true }); clock.add(6000); await sleep(600);
+  eq([stored().map(t => [t.id, t.status]), rowTitles()], [[['a', 'active']], ['Task a']]);
+  pick('Work'); eq(rowTitles(), []); tab('history'); eq(rowTitles(), ['Report']);
+});
+test('profiles can be renamed and deleted, but Me cannot be deleted', async () => {
+  await load([make('a')]); newProfile('Work'); add('Report'); $('#detail-save-btn').click();
+  const id = JSON.parse(localStorage.getItem(PROFILES)).active;
+  newProfile('work'); eq(JSON.parse(localStorage.getItem(PROFILES)).list.length, 3, 'same name twice');
+  $(`[data-pedit="${id}"]`).click(); $('#profile-edit input').value = 'Office'; $('#profile-edit [type="submit"]').click();
+  eq($('#btn-profile').textContent, 'O');
+  $(`[data-pedit="${id}"]`).click(); $('#profile-delete').click(); ok(inProfile(id), 'deleted without asking');
+  $('#profile-delete').click();
+  eq([inProfile(id), $('#btn-profile').textContent, stored().length], [null, 'M', 1]);
+  $('[data-pedit="me"]').click(); ok(!$('#profile-delete'), 'Me can be deleted');
+});
+
 // ---------- Data from 1.0 ----------
 test('tasks saved by 1.0 load, and old repeats join one report', async () => {
   const old = (id, done, extra) => { const { status, closedAt, seriesId, ...t } = make(id, { title: 'Walk', repeat: 'daily', ...extra }); return { ...t, done, doneAt: done ? Date.now() - 86400000 : null }; };
@@ -546,14 +592,15 @@ test('Ctrl+Z restores a completed task', async () => {
 (async () => {
   // The live site shares storage with these tests, so never run there.
   if (!['127.0.0.1', 'localhost'].includes(location.hostname)) { log.textContent = 'Tests only run locally.'; log.dataset.status = 'refused'; return; }
-  const saved = [TASKS, PREFS, GOALS].map(k => [k, localStorage.getItem(k)]);
+  const saved = siftKeys().map(k => [k, localStorage.getItem(k)]);
   let failed = 0;
   for (const [name, fn] of tests) {
     try { await fn(); if (win.__error) throw new Error(`Uncaught: ${win.__error}`); log.textContent += `ok    ${name}\n`; }
     catch (e) { failed++; log.textContent += `FAIL  ${name}\n      ${e.message}\n`; }
   }
   frame.remove();
-  for (const [k, v] of saved) v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  siftKeys().forEach(k => localStorage.removeItem(k));
+  for (const [k, v] of saved) localStorage.setItem(k, v);
   log.textContent += `\n${tests.length - failed} passed, ${failed} failed\n`;
   log.dataset.status = failed ? 'failed' : 'passed';
 })();

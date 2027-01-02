@@ -6,6 +6,7 @@ A calm, super-simple, offline-first task manager built as a single-page Progress
 - **Live natural-language capture** — type `Call Sam tmr 3pm !urgent #work 15m`, `daily`, `weekdays`, `in 3 days`, or paste multiple lines at once.
 - **Smart "Up next" pick** — ranks tasks automatically by overdue status, due time, priority, and partially completed steps.
 - **Break it down** — type or paste `milk, eggs, bread` and each item becomes a step to tick off.
+- **Profiles** — start as **Me**, try things out in **Dummy** with sample data, or add your own such as Work. Each has its own tasks, goals and history.
 - **Three taps** — tap the circle to finish a task (the row waits 5 seconds with Undo), the title for its details, or the rest of the row for its steps.
 - **Anniversaries** — yearly dates such as birthdays, with a reminder when you open Sift a few days before.
 - **Done or not done** — swipe a task right when it is done, left when it is not. Both move it to **History**, where a right swipe deletes it and a left swipe makes it active again.

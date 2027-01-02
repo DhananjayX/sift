@@ -178,6 +178,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    @media (max-width: 400px) { .brand-mark { display: none; } } /* room for the profile button */
     .brand-row {
       display: flex;
       align-items: baseline;
@@ -209,6 +210,36 @@
       gap: 2px;
       flex-shrink: 0;
     }
+    .profile-btn {
+      width: 28px;
+      height: 28px;
+      margin: 0 4px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+    .profile-btn.dummy { background: var(--warning); color: var(--card); }
+    .dummy-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: -8px 0 14px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: var(--warning-soft);
+      color: var(--warning);
+      font-size: 12.5px;
+    }
+    .dummy-bar button { flex-shrink: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .profile-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .profile-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; text-align: left; font-size: 14px; }
+    .profile-pick:hover { background: var(--hover); }
+    .profile-pick.active { background: var(--primary-soft); font-weight: 600; }
+    .profile-pick span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-pick small { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .profile-row .edit-btn { flex-shrink: 0; margin: 0; }
     .progress-pill {
       display: flex;
       align-items: center;
@@ -1070,6 +1101,8 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
 
+        <button id="btn-profile" type="button" class="profile-btn" aria-haspopup="dialog"></button>
+
         <div class="menu-wrap">
           <button id="btn-menu" type="button" class="icon-btn" title="More options" aria-label="More options" aria-expanded="false">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
@@ -1096,9 +1129,9 @@
               Keyboard shortcuts
             </button>
             <div class="menu-sep"></div>
-            <button data-action="load-samples" type="button" class="menu-item">
+            <button id="menu-reset" data-action="load-samples" type="button" class="menu-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
-              Add sample tasks
+              Reset test data
             </button>
             <button data-action="clear-done" type="button" class="menu-item danger">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
@@ -1109,6 +1142,11 @@
         <input id="import-file" type="file" accept="application/json" class="hidden" />
       </div>
     </header>
+
+    <div id="dummy-bar" class="dummy-bar hidden">
+      <span><b id="dummy-name"></b> profile: for testing only</span>
+      <button id="dummy-leave" type="button"></button>
+    </div>
 
     <section id="search-panel" class="search-section hidden">
       <div class="input-shell search-row">
@@ -1178,7 +1216,7 @@
       </div>
       <div class="footer-end">
         <p>© 2026 DhananjayX</p>
-        <button id="version" type="button" title="What's new">v1.3.0</button>
+        <button id="version" type="button" title="What's new">v1.4.0</button>
       </div>
     </div>
   </footer>
@@ -1221,6 +1259,24 @@
       </div>
       <div id="detail-body" class="sheet-body"></div>
       <div class="sheet-foot"><button id="detail-delete-btn" type="button" class="btn-ghost">Delete task</button></div>
+    </div>
+  </div>
+
+  <!-- Profiles -->
+  <div id="profile-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profile-title" style="align-items:center;padding:16px">
+    <div class="sc-sheet" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 id="profile-title" style="margin:0;font-size:16px;font-weight:650">Profiles</h2>
+        <button id="profile-close" type="button" class="icon-btn" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="profile-list"></div>
+      <form id="profile-form" class="sub-form" style="margin-top:14px">
+        <input id="profile-new" type="text" class="ctrl" maxlength="24" placeholder="New profile… e.g. Work" aria-label="New profile name" autocomplete="off" />
+        <button type="submit" class="btn-primary">Add</button>
+      </form>
+      <p class="report-note">Each profile has its own tasks, goals and history.</p>
     </div>
   </div>
 
@@ -1284,6 +1340,7 @@
       const STORAGE_KEY = 'sift_tasks_v1';
       const PREFS_KEY = 'sift_prefs_v1';
       const GOALS_KEY = 'sift_goals_v1';
+      const PROFILES_KEY = 'sift_profiles_v1';
 
       // ---------- Theme ----------
       const THEME_ORDER = ['auto', 'light', 'dark'];
@@ -1553,23 +1610,53 @@
           { id: makeId(), title: 'Pick up coffee beans & oat milk', notes: '', due: t, time: null, priority: 'none', duration: 15, repeat: null, tags: ['errands'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 3 * 3600000 },
           { id: makeId(), title: 'Draft Q1 project priorities doc', notes: 'Keep it to one page: 3 bets, key owners, what waits.', due: tmr, time: null, priority: 'none', duration: 45, repeat: null, tags: ['work'], subtasks: [{ id: makeId(), text: 'Outline 3 main priorities', done: true }, { id: makeId(), text: 'Write rough first pass', done: false }, { id: makeId(), text: 'Trim to one page & share', done: false }], status: 'active', closedAt: null, createdAt: now - 26 * 3600000 },
           { id: makeId(), title: '20-minute evening walk', notes: '', due: t, time: '18:00', priority: 'none', duration: 20, repeat: 'daily', seriesId: makeId(), tags: ['health'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 10 * 3600000 },
-          { id: makeId(), title: 'Renew domain & check auto-pay', notes: '', due: in3, time: null, priority: 'none', duration: 10, repeat: null, tags: ['admin'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 48 * 3600000 }
+          { id: makeId(), title: 'Renew domain & check auto-pay', notes: '', due: in3, time: null, priority: 'none', duration: 10, repeat: null, tags: ['admin'], subtasks: [], status: 'active', closedAt: null, createdAt: now - 48 * 3600000 },
+          { id: makeId(), title: "Alex's birthday", notes: '', due: in3, time: null, priority: 'none', duration: null, repeat: 'yearly', remindDays: 3, seriesId: makeId(), tags: [], subtasks: [], status: 'active', closedAt: null, createdAt: now - 72 * 3600000 }
         ];
       }
+      // Sample data for the Dummy profile: open tasks, a goal, and two weeks of results for the walk.
+      function createSampleData() {
+        const list = createSampleTasks(), walk = list.find(t => t.repeat === 'daily'), today = todayISO();
+        const goal = { id: makeId(), title: 'Get fit this year', why: 'More energy every day', due: `${today.slice(0, 4)}-12-31`, status: 'active', closedAt: null, createdAt: Date.now() };
+        walk.goalId = goal.id;
+        for (let i = 1; i <= 14; i++) {
+          const day = addDaysISO(today, -i), at = parseDateObj(day).getTime() + 18.5 * 3600000;
+          list.push({ ...walk, id: makeId(), due: day, day, status: i % 5 === 3 ? 'missed' : 'done', closedAt: at, createdAt: at });
+        }
+        return { tasks: list, goals: [goal] };
+      }
+
+      // ---------- Profiles ----------
+      // Each profile has its own tasks and goals. "me" uses the original storage keys, so data from before 1.4 stays there.
+      const DUMMY = 'dummy';
+      const loadProfiles = () => {
+        let p = null; try { p = JSON.parse(localStorage.getItem(PROFILES_KEY)); } catch {}
+        const list = Array.isArray(p?.list) ? p.list.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string') : [{ id: 'me', name: 'Me' }, { id: DUMMY, name: 'Dummy' }];
+        if (!list.some(x => x.id === 'me')) list.unshift({ id: 'me', name: 'Me' });
+        return { list, active: list.some(x => x.id === p?.active) ? p.active : 'me' };
+      };
+      let profiles = loadProfiles();
+      const keyFor = (base, id = profiles.active) => id === 'me' ? base : `${base}:${id}`;
+      const activeProfile = () => profiles.list.find(x => x.id === profiles.active);
+      const saveProfiles = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles)); } catch {} };
 
       const loadTasks = () => {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) { const s = createSampleTasks(); localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); return s; }
-          const p = JSON.parse(raw); if (!Array.isArray(p)) return [];
-          const list = normalizeTasks(p); localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return list;
-        } catch { return createSampleTasks(); }
+          const raw = localStorage.getItem(keyFor(STORAGE_KEY));
+          if (!raw && profiles.active === DUMMY) {
+            const d = createSampleData();
+            localStorage.setItem(keyFor(STORAGE_KEY), JSON.stringify(d.tasks)); localStorage.setItem(keyFor(GOALS_KEY), JSON.stringify(d.goals));
+            return d.tasks;
+          }
+          const p = JSON.parse(raw || '[]'); if (!Array.isArray(p)) return [];
+          const list = normalizeTasks(p); localStorage.setItem(keyFor(STORAGE_KEY), JSON.stringify(list)); return list;
+        } catch { return []; }
       };
       // A goal is 'active', 'achieved' or 'dropped' (let go). due is an optional target date. Tasks point to a goal with goalId.
       const normalizeGoals = list => list.filter(g => g && typeof g.title === 'string')
         .map(g => ({ why: '', due: null, closedAt: null, createdAt: Date.now(), ...g, id: g.id || makeId(), status: ['achieved', 'dropped'].includes(g.status) ? g.status : 'active' }));
       const loadGoals = () => {
-        try { const p = JSON.parse(localStorage.getItem(GOALS_KEY) || '[]'); return Array.isArray(p) ? normalizeGoals(p) : []; } catch { return []; }
+        try { const p = JSON.parse(localStorage.getItem(keyFor(GOALS_KEY)) || '[]'); return Array.isArray(p) ? normalizeGoals(p) : []; } catch { return []; }
       };
       const loadPrefs = () => {
         try { return { view: 'now', theme: 'auto', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
@@ -1596,8 +1683,8 @@
         repeatOpenId: null
       };
 
-      const saveTasks = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch {} };
-      const saveGoals = () => { try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); } catch {} };
+      const saveTasks = () => { try { localStorage.setItem(keyFor(STORAGE_KEY), JSON.stringify(tasks)); } catch {} };
+      const saveGoals = () => { try { localStorage.setItem(keyFor(GOALS_KEY), JSON.stringify(goals)); } catch {} };
       const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view: state.view, theme: state.theme })); } catch {} };
       applyTheme(state.theme);
 
@@ -2345,6 +2432,73 @@
         bindSteps(body.querySelector('#d-steps'), t, added => { renderDetail(); render(); if (added) document.getElementById('d-sub-in').focus(); });
       }
 
+      // ---------- Profile switching ----------
+      const PENCIL_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+      let editingProfile = null, confirmDelete = false;
+      function switchProfile(id) {
+        if (!profiles.list.some(x => x.id === id)) return;
+        profiles.active = id; saveProfiles();
+        tasks = loadTasks(); goals = loadGoals();
+        // Nothing from the previous profile may carry over, above all Undo.
+        pending.clear(); clearTimeout(slideTimer); swipe = null;
+        Object.assign(state, { undoStack: [], selectedId: null, expandedId: null, repeatOpenId: null, activeTag: null, searchQuery: '', historyFilter: 'all', asGoal: null, ignoredTokens: {} });
+        document.getElementById('search-input').value = '';
+        document.getElementById('toast').classList.add('hidden');
+        closeDetail(); closeGoal(); closeProfiles(); render(); checkReminders();
+      }
+      function renderProfileHeader() {
+        const a = activeProfile(), btn = document.getElementById('btn-profile'), dummy = a.id === DUMMY;
+        btn.textContent = [...a.name][0].toUpperCase(); btn.classList.toggle('dummy', dummy);
+        btn.title = `Profile: ${a.name}`; btn.setAttribute('aria-label', `Profile: ${a.name}. Switch profile`);
+        document.getElementById('dummy-bar').classList.toggle('hidden', !dummy);
+        document.getElementById('dummy-name').textContent = a.name;
+        document.getElementById('dummy-leave').textContent = `Switch to ${profiles.list.find(x => x.id === 'me').name}`;
+        document.getElementById('menu-reset').classList.toggle('hidden', !dummy);
+      }
+      function openCount(id) {
+        if (id === profiles.active) return tasks.filter(isOpen).length;
+        try { return normalizeTasks(JSON.parse(localStorage.getItem(keyFor(STORAGE_KEY, id)) || '[]')).filter(isOpen).length; } catch { return 0; }
+      }
+      const nameTaken = (name, except) => profiles.list.some(x => x.id !== except && x.name.toLowerCase() === name.toLowerCase());
+      function openProfiles() { editingProfile = null; document.getElementById('profile-modal').classList.remove('hidden'); renderProfiles(); }
+      function closeProfiles() { document.getElementById('profile-modal').classList.add('hidden'); }
+      function addProfile(name) {
+        if (!name) return;
+        if (nameTaken(name)) return showToast(`"${name}" already exists`, false);
+        const id = makeId(); profiles.list.push({ id, name }); document.getElementById('profile-new').value = '';
+        switchProfile(id); showToast(`Switched to ${name}`, false);
+      }
+      function renameProfile(id, name) {
+        if (!name) return;
+        if (nameTaken(name, id)) return showToast(`"${name}" already exists`, false);
+        profiles.list.find(x => x.id === id).name = name; saveProfiles(); editingProfile = null; renderProfiles(); renderProfileHeader();
+      }
+      function deleteProfile(id) {
+        if (id === 'me') return;
+        const { name } = profiles.list.find(x => x.id === id);
+        profiles.list = profiles.list.filter(x => x.id !== id); editingProfile = null;
+        [STORAGE_KEY, GOALS_KEY].forEach(k => localStorage.removeItem(keyFor(k, id)));
+        if (profiles.active === id) { switchProfile('me'); openProfiles(); } else { saveProfiles(); renderProfiles(); }
+        showToast(`Deleted ${name}`, false);
+      }
+      function renderProfiles() {
+        const el = document.getElementById('profile-list');
+        el.innerHTML = profiles.list.map(p => p.id === editingProfile ? `
+          <form class="profile-row" id="profile-edit">
+            <input type="text" class="ctrl" maxlength="24" value="${esc(p.name)}" aria-label="Profile name" />
+            <button type="submit" class="btn-primary">Save</button>
+            ${p.id === 'me' ? '' : `<button type="button" id="profile-delete" class="btn-ghost" style="color:var(--error);white-space:nowrap">${confirmDelete ? 'Really delete?' : 'Delete'}</button>`}
+          </form>${confirmDelete ? `<p class="report-note" style="margin-top:6px">This deletes all tasks, goals and history in ${esc(p.name)}. It cannot be undone.</p>` : ''}` : `
+          <div class="profile-row">
+            <button type="button" data-profile="${p.id}" class="profile-pick ${p.id === profiles.active ? 'active' : ''}" aria-pressed="${p.id === profiles.active}"><span>${esc(p.name)}</span><small>${p.id === DUMMY ? 'testing · ' : ''}${openCount(p.id)} open</small>${p.id === profiles.active ? CHECK_SVG : ''}</button>
+            <button type="button" data-pedit="${p.id}" class="icon-btn edit-btn" aria-label="Edit ${esc(p.name)}">${PENCIL_SVG}</button>
+          </div>`).join('');
+        el.querySelectorAll('[data-profile]').forEach(b => b.addEventListener('click', () => { const id = b.getAttribute('data-profile'); if (id === profiles.active) closeProfiles(); else switchProfile(id); }));
+        el.querySelectorAll('[data-pedit]').forEach(b => b.addEventListener('click', () => { editingProfile = b.getAttribute('data-pedit'); confirmDelete = false; renderProfiles(); }));
+        el.querySelector('#profile-edit')?.addEventListener('submit', e => { e.preventDefault(); renameProfile(editingProfile, e.target.querySelector('input').value.trim()); });
+        el.querySelector('#profile-delete')?.addEventListener('click', () => { if (confirmDelete) { confirmDelete = false; deleteProfile(editingProfile); } else { confirmDelete = true; renderProfiles(); } });
+      }
+
       // ---------- Anniversary reminders ----------
       // Shown once a day while the app is open, from remindDays before the date.
       const dueReminders = () => {
@@ -2365,7 +2519,7 @@
 
       // ---------- Main Render ----------
       function render() {
-        renderHeader(); renderTabs(); renderTagFilters(); renderParsePreview();
+        renderProfileHeader(); renderHeader(); renderTabs(); renderTagFilters(); renderParsePreview();
         const items = getTasksForView(state.view);
         renderUpNext(items); renderList(items);
       }
@@ -2399,12 +2553,12 @@
           }).join('\n') || '- All clear!';
           navigator.clipboard?.writeText(md).then(() => showToast('Copied list as Markdown', false)).catch(() => showToast('Clipboard unavailable', false));
         } else if (a === 'export-json') {
-          const url = URL.createObjectURL(new Blob([JSON.stringify({ tasks, goals }, null, 2)], { type: 'application/json' }));
-          const link = document.createElement('a'); link.href = url; link.download = `sift-tasks-${todayISO()}.json`; link.click(); URL.revokeObjectURL(url);
-          showToast('Exported JSON backup', false);
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ profile: activeProfile().name, tasks, goals }, null, 2)], { type: 'application/json' }));
+          const link = document.createElement('a'); link.href = url; link.download = `sift-${activeProfile().name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')}-${todayISO()}.json`; link.click(); URL.revokeObjectURL(url);
+          showToast(`Exported a backup of ${activeProfile().name}`, false);
         } else if (a === 'import-json') document.getElementById('import-file').click();
         else if (a === 'shortcuts') document.getElementById('shortcuts-modal').classList.remove('hidden');
-        else if (a === 'load-samples') { pushUndo('added sample tasks'); tasks = [...createSampleTasks(), ...tasks]; saveTasks(); render(); showToast('Added sample tasks', true); }
+        else if (a === 'load-samples') { if (profiles.active !== DUMMY) return; pushUndo('reset test data'); ({ tasks, goals } = createSampleData()); pending.clear(); saveTasks(); saveGoals(); render(); showToast('Test data reset', true); }
         else if (a === 'clear-done') {
           // Records of repeating tasks stay, because their reports are built from them.
           const gone = tasks.filter(t => !isOpen(t) && !t.repeat), n = gone.length, kept = [...tasks.filter(t => t.repeat), ...goals].some(t => !isOpen(t));
@@ -2421,7 +2575,7 @@
             pushUndo('imported backup'); const ids = new Set(tasks.map(x => x.id)); let n = 0;
             for (const item of normalizeTasks(arr, tasks)) if (item && typeof item.title === 'string') { tasks.push({ ...item, id: item.id && !ids.has(item.id) ? item.id : makeId() }); n++; }
             goals.push(...normalizeGoals(Array.isArray(data.goals) ? data.goals : []).filter(g => !goals.some(x => x.id === g.id)));
-            saveTasks(); saveGoals(); render(); showToast(`Imported ${n} tasks`, true);
+            saveTasks(); saveGoals(); render(); showToast(`Imported ${n} tasks into ${activeProfile().name}`, true);
           } catch { showToast('Could not read JSON backup', false); }
         };
         r.readAsText(f); e.target.value = '';
@@ -2430,6 +2584,11 @@
       setupSwipe(document.getElementById('task-list-wrap'));
       document.getElementById('detail-modal').addEventListener('click', closeDetail);
       document.querySelectorAll('[data-close="detail"]').forEach(el => el.addEventListener('click', closeDetail));
+      document.getElementById('btn-profile').addEventListener('click', openProfiles);
+      document.getElementById('profile-close').addEventListener('click', closeProfiles);
+      document.getElementById('profile-modal').addEventListener('click', closeProfiles);
+      document.getElementById('profile-form').addEventListener('submit', e => { e.preventDefault(); addProfile(document.getElementById('profile-new').value.trim()); });
+      document.getElementById('dummy-leave').addEventListener('click', () => switchProfile('me'));
       document.getElementById('remind-ok').addEventListener('click', closeReminders);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
       document.getElementById('goal-modal').addEventListener('click', closeGoal);
@@ -2449,6 +2608,7 @@
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); state.searchOpen = true; searchPanel.classList.remove('hidden'); searchInput.focus(); return; }
         if (e.key === 'Escape') {
           if (!document.getElementById('remind-modal').classList.contains('hidden')) return closeReminders();
+          if (!document.getElementById('profile-modal').classList.contains('hidden')) return closeProfiles();
           if (state.detailId) return closeDetail();
           if (state.goalId) return closeGoal();
           if (!document.getElementById('shortcuts-modal').classList.contains('hidden')) return document.getElementById('shortcuts-modal').classList.add('hidden');
@@ -2456,7 +2616,7 @@
           if (typing) e.target.blur();
           return;
         }
-        if (typing || state.detailId || state.goalId) return;
+        if (typing || state.detailId || state.goalId || !document.getElementById('profile-modal').classList.contains('hidden')) return;
         if ((e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('button, a')) return; // let the focused button work
         if (e.key.toLowerCase() === 'n') { e.preventDefault(); taskInput.focus(); }
         else if (e.key === '/') { e.preventDefault(); state.searchOpen = true; searchPanel.classList.remove('hidden'); searchInput.focus(); }

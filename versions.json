@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.4.0",
+    "released": "2027-01-02T11:04:00-05:00",
+    "changes": [
+      "Profiles: each has its own tasks, goals and history. Your existing data is in Me",
+      "A Dummy profile with sample data for trying things out, which can be reset from the menu",
+      "Add, rename, delete and switch profiles from the round button at the top",
+      "Backups save and restore the profile you are in"
+    ],
+    "contributors": ["Dhananjay Kulkarni (DhananjayX)", "Claude (AI assistant)"]
+  },
+  {
     "version": "1.3.0",
     "released": "2027-01-02T10:55:38-05:00",
     "changes": [

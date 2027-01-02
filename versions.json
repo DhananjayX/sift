@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.3.0",
+    "released": "2027-01-02T10:55:38-05:00",
+    "changes": [
+      "Tapping the circle finishes a task, and its row waits 5 seconds with an Undo countdown",
+      "Tap a title for its details, or the rest of the row to open its steps in the list",
+      "Add a goal from anywhere with the Is goal? button while typing",
+      "Details open right after you add a task, and new tasks are for today unless you say otherwise",
+      "When now offers Today, Tomorrow, Goal and Repeat, with alternate days, weekends and anniversaries",
+      "Anniversaries remind you a few days before, when you open Sift",
+      "Break it down takes a quick list such as: milk, eggs, bread",
+      "Priority is now Normal or Urgent, and each task can be part of a goal",
+      "Up next shows the steps left. Next and Focus mode are gone"
+    ],
+    "contributors": ["Dhananjay Kulkarni (DhananjayX)", "Claude (AI assistant)"]
+  },
+  {
     "version": "1.2.1",
     "released": "2027-01-01T14:29:29-05:00",
     "changes": [

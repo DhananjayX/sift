@@ -1,7 +1,7 @@
 {
   "name": "Sift — Simple, Smart Tasks",
   "short_name": "Sift",
-  "description": "A calm, smart, offline-first task manager with natural-language capture, smart prioritization, and focus mode.",
+  "description": "A calm, smart, offline-first task manager with natural-language capture, smart prioritization, and goals.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
